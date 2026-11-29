@@ -41,7 +41,6 @@ setup(
     license="MIT",
     install_requires=[
         "audioread",
-        "cvxopt",
         "decorator",
         "enum34",
         "jams >= 0.3.0",
