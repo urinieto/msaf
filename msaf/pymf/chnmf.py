@@ -65,7 +65,7 @@ class CHNMF(AA):
     two matrices s.t. F = | data - W*H | is minimal. H is restricted to convexity
     (H >=0, sum(H, axis=1) = [1 .. 1]) and W resides on actual data points.
     Factorization is solved via an alternating least squares optimization using
-    the quadratic programming solver from cvxopt. The results are usually
+    non-negative least squares (scipy.optimize.nnls). The results are usually
     equivalent to Archetypal Analysis (pymf.AA) but CHNMF also works for very
     large datasets.
 

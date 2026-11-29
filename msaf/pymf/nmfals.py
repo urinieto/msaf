@@ -6,7 +6,7 @@
 """PyMF Non-negative Matrix Factorization.
 
     NMFALS: Class for Non-negative Matrix Factorization using alternating least
-            squares optimization (requires cvxopt)
+            squares optimization
 
 [1] Lee, D. D. and Seung, H. S. (1999), Learning the Parts of Objects by Non-negative
 Matrix Factorization, Nature 401(6755), 788-799.
@@ -14,8 +14,8 @@ Matrix Factorization, Nature 401(6755), 788-799.
 
 
 import numpy as np
+import scipy.optimize
 
-from .aa import import_cvxopt
 from .nmf import NMF
 
 __all__ = ["NMFALS"]
@@ -66,33 +66,9 @@ class NMFALS(NMF):
     """
 
     def update_h(self):
-        base, solvers = import_cvxopt()
-
-        def updatesingleH(i):
-            # optimize alpha using qp solver from cvxopt
-            FA = base.matrix(np.float64(np.dot(-self.W.T, self.data[:, i])))
-            al = solvers.qp(HA, FA, INQa, INQb)
-            self.H[:, i] = np.array(al["x"]).reshape((1, -1))
-
-        # float64 required for cvxopt
-        HA = base.matrix(np.float64(np.dot(self.W.T, self.W)))
-        INQa = base.matrix(-np.eye(self._num_bases))
-        INQb = base.matrix(0.0, (self._num_bases, 1))
-
-        map(updatesingleH, range(self._num_samples))
+        for i in range(self._num_samples):
+            self.H[:, i], _ = scipy.optimize.nnls(self.W, self.data[:, i])
 
     def update_w(self):
-        base, solvers = import_cvxopt()
-
-        def updatesingleW(i):
-            # optimize alpha using qp solver from cvxopt
-            FA = base.matrix(np.float64(np.dot(-self.H, self.data[i, :].T)))
-            al = solvers.qp(HA, FA, INQa, INQb)
-            self.W[i, :] = np.array(al["x"]).reshape((1, -1))
-
-        # float64 required for cvxopt
-        HA = base.matrix(np.float64(np.dot(self.H, self.H.T)))
-        INQa = base.matrix(-np.eye(self._num_bases))
-        INQb = base.matrix(0.0, (self._num_bases, 1))
-
-        map(updatesingleW, range(self._data_dimension))
+        for i in range(self._data_dimension):
+            self.W[i, :], _ = scipy.optimize.nnls(self.H.T, self.data[i, :])
