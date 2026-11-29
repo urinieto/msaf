@@ -13,10 +13,23 @@
 
 
 import numpy as np
-from cvxopt import base, solvers
 
 from .nmf import NMF
 from .svd import pinv
+
+
+def import_cvxopt():
+    """Import cvxopt, which is only needed by the QP-based factorizations."""
+    try:
+        from cvxopt import base, solvers
+    except ImportError as e:
+        raise ImportError(
+            "This factorization requires cvxopt. Install it with "
+            "`pip install msaf[cvxopt]`."
+        ) from e
+    solvers.options["show_progress"] = False
+    return base, solvers
+
 
 __all__ = ["AA"]
 
@@ -76,9 +89,6 @@ class AA(NMF):
     The result is a set of coefficients aa_mdl.H, s.t. data = W * aa_mdl.H.
     """
 
-    # set cvxopt options
-    solvers.options["show_progress"] = False
-
     def init_h(self):
         self.H = np.random.random((self._num_bases, self._num_samples))
         self.H /= self.H.sum(axis=0)
@@ -92,6 +102,7 @@ class AA(NMF):
     def update_h(self):
         """Alternating least squares step, update H under the convexity
         constraint."""
+        base, solvers = import_cvxopt()
 
         def update_single_h(i):
             """Compute single H[:,i]"""
@@ -113,6 +124,7 @@ class AA(NMF):
     def update_w(self):
         """Alternating least squares step, update W under the convexity
         constraint."""
+        base, solvers = import_cvxopt()
 
         def update_single_w(i):
             """Compute single W[:,i]"""

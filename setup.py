@@ -41,7 +41,6 @@ setup(
     license="MIT",
     install_requires=[
         "audioread",
-        "cvxopt",
         "decorator",
         "enum34",
         "jams >= 0.3.0",
@@ -57,6 +56,7 @@ setup(
         "vmo >= 0.3.3",
     ],
     extras_require={
+        "cvxopt": ["cvxopt"],
         "resample": "scikits.samplerate>=0.3",
         "tests": ["pytest", "pytest-cov"],
     },

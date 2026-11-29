@@ -14,8 +14,8 @@ Matrix Factorization, Nature 401(6755), 788-799.
 
 
 import numpy as np
-from cvxopt import base, solvers
 
+from .aa import import_cvxopt
 from .nmf import NMF
 
 __all__ = ["NMFALS"]
@@ -66,6 +66,8 @@ class NMFALS(NMF):
     """
 
     def update_h(self):
+        base, solvers = import_cvxopt()
+
         def updatesingleH(i):
             # optimize alpha using qp solver from cvxopt
             FA = base.matrix(np.float64(np.dot(-self.W.T, self.data[:, i])))
@@ -80,6 +82,8 @@ class NMFALS(NMF):
         map(updatesingleH, range(self._num_samples))
 
     def update_w(self):
+        base, solvers = import_cvxopt()
+
         def updatesingleW(i):
             # optimize alpha using qp solver from cvxopt
             FA = base.matrix(np.float64(np.dot(-self.H, self.data[i, :].T)))
