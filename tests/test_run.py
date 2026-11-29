@@ -194,6 +194,20 @@ def test_process_with_gt():
     )
     assert est_times[0] == 0
     assert len(est_times) == len(est_labels) + 1
+    # The end of the track isn't doubled (#104)
+    assert est_times[-1] - est_times[-2] > 0.1
+
+
+def test_process_with_gt_no_labels():
+    """Ground-truth boundaries without labeling return the reference (#104)."""
+    ref_times, ref_labels = msaf.io.read_references(long_audio_file)
+    est_times, est_labels = msaf.run.process(long_audio_file, boundaries_id="gt")
+    npt.assert_array_equal(est_times, ref_times)
+    assert len(est_labels) == len(ref_labels)
+    # Same grouping of segments as the reference labels
+    for i in range(len(ref_labels)):
+        for j in range(len(ref_labels)):
+            assert (est_labels[i] == est_labels[j]) == (ref_labels[i] == ref_labels[j])
 
 
 @mark.parametrize("options, boundary", [({}, 0.25), ({"annotator_id": 1}, 0.75)])

@@ -3,6 +3,7 @@ import os
 
 import librosa
 import numpy as np
+import numpy.testing as npt
 
 import msaf
 
@@ -83,3 +84,24 @@ def test_min_max_normalize():
     X = np.random.random((300, 10))
     Y = msaf.utils.min_max_normalize(X)
     assert not np.array_equal(X, Y)
+
+
+def test_process_segmentation_level():
+    """The last index maps to the end of the track, so no segment shorter
+    than a frame is added at the end (#104)."""
+    dur = 2.51
+    # Beat-synchronous: the first frame time is after 0
+    frame_times = np.array([0.5, 1.0, 1.5, 2.0, 2.5])
+    est_times, est_labels = msaf.utils.process_segmentation_level(
+        np.array([0, 2, 4]), np.array([0, 1]), 5, frame_times, dur
+    )
+    npt.assert_array_equal(est_times, [0, 0.5, 1.5, dur])
+    npt.assert_array_equal(est_labels, [2, 0, 1])
+
+    # Frame-synchronous: the first frame time is 0
+    frame_times = np.array([0.0, 0.5, 1.0, 1.5, 2.0, 2.5])
+    est_times, est_labels = msaf.utils.process_segmentation_level(
+        np.array([0, 3, 5]), np.array([0, 1]), 6, frame_times, dur
+    )
+    npt.assert_array_equal(est_times, [0, 1.5, dur])
+    npt.assert_array_equal(est_labels, [0, 1])

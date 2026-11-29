@@ -145,17 +145,30 @@ def run_flat(
         else:
             try:
                 # Ground-truth boundaries
-                est_times, est_labels = io.read_references(
+                ref_times, ref_labels = io.read_references(
                     file_struct.audio_file, annotator_id=annotator_id
                 )
-                est_idxs = io.align_times(est_times, frame_times)
-                if est_idxs[0] != 0:
-                    est_idxs = np.concatenate(([0], est_idxs))
             except OSError:
                 logging.warning(
                     "No references found for file: %s" % file_struct.audio_file
                 )
                 return [], []
+            if labels_module is None:
+                # Nothing to estimate: return the reference segmentation, with
+                # its labels as integers like the label algorithms
+                _, ref_labels = np.unique(ref_labels, return_inverse=True)
+                return np.asarray(ref_times), ref_labels
+            # Align the boundaries to the frames, always starting and ending at
+            # the first and last frames (like the boundary algorithms)
+            est_idxs = np.unique(
+                np.concatenate(
+                    (
+                        [0],
+                        io.align_times(ref_times, frame_times),
+                        [features.shape[0] - 1],
+                    )
+                )
+            )
 
         # Label segments
         if labels_module is not None:

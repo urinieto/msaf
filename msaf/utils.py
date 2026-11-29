@@ -219,10 +219,12 @@ def process_segmentation_level(est_idxs, est_labels, N, frame_times, dur):
     assert est_idxs[0] == 0 and est_idxs[-1] == N - 1
     assert len(est_idxs) - 1 == len(est_labels)
 
-    # Add silences, if needed
-    est_times = np.concatenate(([0], frame_times[est_idxs], [dur]))
+    # The last index marks the end of the track, so it maps to the duration
+    # (the last frame time is up to one frame before it). Add a silence at the
+    # start, if needed.
+    est_times = np.concatenate(([0], frame_times[est_idxs[:-1]], [dur]))
     silence_label = np.max(est_labels) + 1
-    est_labels = np.concatenate(([silence_label], est_labels, [silence_label]))
+    est_labels = np.concatenate(([silence_label], est_labels))
 
     # Remove empty segments if needed
     est_times, est_labels = remove_empty_segments(est_times, est_labels)
