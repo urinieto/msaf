@@ -24,15 +24,3 @@ from . import plotting, run, utils
 from .base import features_registry
 from .input_output import get_all_boundary_algorithms, get_all_label_algorithms
 from .run import process
-
-# TODO: Include this in algorithms
-feat_dict = {
-    "sf": "pcp",
-    "levy": "pcp",
-    "foote": "pcp",
-    "siplca": "",
-    "olda": "",
-    "cnmf": "pcp",
-    "2dfmc": "",
-    "cbm": "pcp",
-}
