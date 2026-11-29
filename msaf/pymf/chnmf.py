@@ -16,6 +16,7 @@ Factorization in the Wild. ICDM 2009.
 from itertools import combinations
 
 import numpy as np
+import scipy.spatial
 
 from .aa import AA
 from .dist import vq
@@ -35,27 +36,16 @@ def quickhull(sample):
     Returns:
         a k x d matrix containing the convex hull data points
     """
-
-    link = lambda a, b: np.concatenate((a, b[1:]))
-    edge = lambda a, b: np.concatenate(([a], [b]))
-
-    def dome(sample, base):
-        h, t = base
-        dists = np.dot(sample - h, np.dot(((0, -1), (1, 0)), (t - h)))
-        outer = np.repeat(sample, dists > 0, axis=0)
-
-        if len(outer):
-            pivot = sample[np.argmax(dists)]
-            return link(dome(outer, edge(h, pivot)), dome(outer, edge(pivot, t)))
-        else:
-            return base
-
-    if len(sample) > 2:
-        axis = sample[:, 0]
-        base = np.take(sample, [np.argmin(axis), np.argmax(axis)], axis=0)
-        return link(dome(sample, base), dome(sample, base[::-1]))
-    else:
+    if len(sample) <= 2:
         return sample
+    try:
+        # QJ joggles the input, so degenerate (e.g. collinear) points work too
+        hull = scipy.spatial.ConvexHull(sample, qhull_options="QJ")
+    except scipy.spatial.QhullError:
+        # e.g. all points identical
+        axis = sample[:, 0]
+        return np.take(sample, [np.argmin(axis), np.argmax(axis)], axis=0)
+    return sample[hull.vertices]
 
 
 class CHNMF(AA):

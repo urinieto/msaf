@@ -4,6 +4,7 @@ import scipy.optimize
 
 from msaf import pymf
 from msaf.pymf.aa import simplex_lstsq
+from msaf.pymf.chnmf import quickhull
 
 
 def _archetype_data(seed=0, d=12, n=150, k=4):
@@ -68,3 +69,17 @@ def test_nmfals():
     mdl.factorize(niter=20)
     assert mdl.W.min() >= 0 and mdl.H.min() >= 0
     assert np.linalg.norm(X - mdl.W @ mdl.H) / np.linalg.norm(X) < 0.05
+
+
+def test_quickhull():
+    rng = np.random.default_rng(0)
+    square = np.array([[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]])
+    pts = np.vstack([square, rng.uniform(0.1, 0.9, size=(100, 2))])
+    hull = quickhull(pts)
+    assert {tuple(p) for p in hull} == {tuple(p) for p in square}
+
+    # Degenerate inputs: collinear and identical points
+    line = np.column_stack([np.linspace(0, 1, 50), np.linspace(0, 2, 50)])
+    hull = quickhull(line)
+    assert len(hull) >= 2 and all(any(np.allclose(h, p) for p in line) for h in hull)
+    npt.assert_array_equal(quickhull(np.ones((10, 2))), 1)
