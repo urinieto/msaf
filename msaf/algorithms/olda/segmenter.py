@@ -184,8 +184,8 @@ def clustering_cost(X, boundaries):
 
 
 def get_k_segments(X, k):
-    # Step 1: run ward
-    boundaries = librosa.segment.agglomerative(X, k)
+    # Step 1: run ward (there can't be more segments than frames)
+    boundaries = librosa.segment.agglomerative(X, min(k, X.shape[1]))
 
     # Add first and last boundary indices
     boundaries = np.unique(np.concatenate(([0], boundaries, [X.shape[1] - 1])))
@@ -248,6 +248,17 @@ def get_num_segs(duration, MIN_SEG=10.0, MAX_SEG=45.0):
     return kmin, kmax
 
 
+# Ward clustering needs at least two frames
+MIN_FRAMES = 2
+
+
+def _warn_too_few_frames(F):
+    logging.warning(
+        "Only %d feature frame(s), which is too few to segment. "
+        "Returning only start and end boundaries." % F.shape[1]
+    )
+
+
 class Segmenter(SegmenterInterface):
     """This class implements the algorithm described here:
 
@@ -277,18 +288,17 @@ class Segmenter(SegmenterInterface):
         self._check_features()
         F, dur = features(self.file_struct, self.annot_beats, self.framesync)
 
-        try:
-            # Load and apply transform
-            W = load_transform(self.config["transform"])
-            F = W.dot(F)
+        # Load and apply transform
+        W = load_transform(self.config["transform"])
+        F = W.dot(F)
 
-            # Get Segments
-            kmin, kmax = get_num_segs(dur)
-            est_idxs = get_segments(F, kmin=kmin, kmax=kmax)
-        except:
-            # The audio file is too short, only beginning and end
-            logging.warning("Audio file too short! " "Only start and end boundaries.")
-            est_idxs = [0, F.shape[1] - 1]
+        if F.shape[1] < MIN_FRAMES:
+            _warn_too_few_frames(F)
+            return np.array([0, F.shape[1] - 1]), np.ones(1) * -1
+
+        # Get Segments
+        kmin, kmax = get_num_segs(dur)
+        est_idxs = get_segments(F, kmin=kmin, kmax=kmax)
 
         # Make sure that the first and last boundaries are included
         assert est_idxs[0] == 0 and est_idxs[-1] == F.shape[1] - 1
@@ -317,35 +327,33 @@ class Segmenter(SegmenterInterface):
         self._check_features()
         F, dur = features(self.file_struct, self.annot_beats, self.framesync)
 
-        try:
-            # Load and apply transform
-            W = load_transform(self.config["transform"])
-            F = W.dot(F)
+        # Load and apply transform
+        W = load_transform(self.config["transform"])
+        F = W.dot(F)
 
-            # Get Segments
-            kmin, kmax = get_num_segs(dur)
+        if F.shape[1] < MIN_FRAMES:
+            _warn_too_few_frames(F)
+            return [np.array([0, F.shape[1] - 1])], [np.ones(1) * -1]
 
-            # Run algorithm layer by layer
-            est_idxs = []
-            est_labels = []
-            for k in range(kmin, kmax):
-                S, cost = get_k_segments(F, k)
-                est_idxs.append(S)
-                est_labels.append(np.ones(len(S) - 1) * -1)
+        # Get Segments
+        kmin, kmax = get_num_segs(dur)
 
-                # Make sure that the first and last boundaries are included
-                assert est_idxs[-1][0] == 0 and est_idxs[-1][-1] == F.shape[1] - 1, (
-                    "Layer %d does not " "start or end in the right frame(s)." % k
-                )
+        # Run algorithm layer by layer
+        est_idxs = []
+        est_labels = []
+        for k in range(kmin, kmax):
+            S, cost = get_k_segments(F, k)
+            est_idxs.append(S)
+            est_labels.append(np.ones(len(S) - 1) * -1)
 
-                # Post process layer
-                est_idxs[-1], est_labels[-1] = self._postprocess(
-                    est_idxs[-1], est_labels[-1]
-                )
-        except:
-            # The audio file is too short, only beginning and end
-            logging.warning("Audio file too short! " "Only start and end boundaries.")
-            est_idxs = [np.array([0, F.shape[1] - 1])]
-            est_labels = [np.ones(1) * -1]
+            # Make sure that the first and last boundaries are included
+            assert est_idxs[-1][0] == 0 and est_idxs[-1][-1] == F.shape[1] - 1, (
+                "Layer %d does not " "start or end in the right frame(s)." % k
+            )
+
+            # Post process layer
+            est_idxs[-1], est_labels[-1] = self._postprocess(
+                est_idxs[-1], est_labels[-1]
+            )
 
         return est_idxs, est_labels
