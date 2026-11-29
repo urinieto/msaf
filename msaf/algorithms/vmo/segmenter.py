@@ -63,11 +63,11 @@ class Segmenter(SegmenterInterface):
         F = librosa.feature.stack_memory(F.T).T
 
         self.config["hier"] = True
-        est_idxs, est_labels, F = main.scluster_segment(
+        est_idxs, est_labels, _ = main.scluster_segment(
             F, self.config, self.in_bound_idxs
         )
         for layer in range(len(est_idxs)):
-            assert est_idxs[layer][0] == 0 and est_idxs[layer][-1] == F.shape[1] - 1
+            assert est_idxs[layer][0] == 0 and est_idxs[layer][-1] == F.shape[0] - 1
             est_idxs[layer], est_labels[layer] = self._postprocess(
                 est_idxs[layer], est_labels[layer]
             )

@@ -136,7 +136,7 @@ def test_run_algorithms():
             _test_run_msaf(bound_id, label_id, False)
 
     # Test the hierarchical algorithms
-    hier_ids = ["olda", "scluster"]
+    hier_ids = ["olda", "scluster", "vmo"]
     for hier_bounds_id in hier_ids:
         for hier_labels_id in hier_ids:
             if hier_labels_id == "olda":
