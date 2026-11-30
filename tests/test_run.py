@@ -5,6 +5,7 @@ from types import ModuleType
 import jams
 import matplotlib
 import matplotlib.style
+import numpy as np
 import numpy.testing as npt
 from pytest import mark, raises
 
@@ -192,10 +193,27 @@ def test_process_with_gt():
     est_times, est_labels = msaf.run.process(
         long_audio_file, boundaries_id=bounds_id, labels_id=labels_id
     )
-    assert est_times[0] == 0
+    # The reference boundaries are returned as they are (#57)
+    ref_times, _ = msaf.io.read_references(long_audio_file)
+    npt.assert_array_equal(est_times, ref_times)
     assert len(est_times) == len(est_labels) + 1
-    # The end of the track isn't doubled (#104)
-    assert est_times[-1] - est_times[-2] > 0.1
+
+
+def test_labels_to_reference():
+    frame_times = np.array([0.5, 1.0, 1.5, 2.0, 2.5, 3.0])
+    # The segments 0-0.3 and 0.7-0.9 don't contain any frame, 2.7 aligns to
+    # the last frame, and the end of the reference is after the last frame
+    ref_times = np.array([0.0, 0.3, 0.7, 0.9, 2.0, 2.7, 3.2])
+    est_idxs = np.unique(
+        np.concatenate(([0], msaf.io.align_times(ref_times, frame_times), [5]))
+    )
+    npt.assert_array_equal(est_idxs, [0, 1, 3, 5])
+    est_labels = np.array([10, 11, 12])
+    ref_est_labels = msaf.run.labels_to_reference(
+        ref_times, frame_times, est_idxs, est_labels
+    )
+    # The segments without frames get new labels
+    npt.assert_array_equal(ref_est_labels, [13, 10, 14, 11, 12, 12])
 
 
 def test_process_with_gt_no_labels():

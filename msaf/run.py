@@ -116,6 +116,40 @@ def run_hierarchical(
     return est_times, est_labels
 
 
+def labels_to_reference(ref_times, frame_times, est_idxs, est_labels):
+    """Assigns the labels estimated on frame-aligned boundaries to the
+    segments of the reference boundaries.
+
+    Parameters
+    ----------
+    ref_times: np.array(M)
+        Reference boundaries in seconds, including the start and end.
+    frame_times: np.array(N)
+        Time stamp for each frame.
+    est_idxs: np.array(K)
+        Reference boundaries aligned to the frames (see `io.align_times`),
+        in frame indices, starting at 0.
+    est_labels: np.array(K-1)
+        Labels estimated for the segments between `est_idxs`.
+
+    Returns
+    -------
+    ref_est_labels: np.array(M-1)
+        Estimated label for each reference segment, which is the label of the
+        aligned segment where it starts. Segments that don't contain any frame
+        (e.g., a short silence before the first beat) get a new label each,
+        since the label algorithm couldn't see them.
+    """
+    est_labels = np.asarray(est_labels)
+    # Same alignment as io.align_times, but keeping one index per boundary
+    bound_idxs = np.searchsorted(frame_times, ref_times)
+    seg_idxs = np.searchsorted(est_idxs, bound_idxs[:-1], side="right") - 1
+    ref_est_labels = est_labels[np.clip(seg_idxs, 0, len(est_labels) - 1)]
+    empty = bound_idxs[:-1] == bound_idxs[1:]
+    ref_est_labels[empty] = est_labels.max() + 1 + np.arange(empty.sum())
+    return ref_est_labels
+
+
 def run_flat(
     file_struct, bounds_module, labels_module, frame_times, config, annotator_id
 ):
@@ -153,13 +187,14 @@ def run_flat(
                     "No references found for file: %s" % file_struct.audio_file
                 )
                 return [], []
+            ref_times = np.asarray(ref_times)
             if labels_module is None:
                 # Nothing to estimate: return the reference segmentation, with
                 # its labels as integers like the label algorithms
                 _, ref_labels = np.unique(ref_labels, return_inverse=True)
-                return np.asarray(ref_times), ref_labels
-            # Align the boundaries to the frames, always starting and ending at
-            # the first and last frames (like the boundary algorithms)
+                return ref_times, ref_labels
+            # Label the segments between the boundaries aligned to the frames,
+            # but return the reference boundaries themselves (#57)
             est_idxs = np.unique(
                 np.concatenate(
                     (
@@ -168,6 +203,16 @@ def run_flat(
                         [features.shape[0] - 1],
                     )
                 )
+            )
+            if len(est_idxs) == 2:
+                est_labels = np.array([0])
+            else:
+                S = labels_module.Segmenter(
+                    file_struct, in_bound_idxs=est_idxs, **config
+                )
+                est_labels = S.processFlat()[1]
+            return ref_times, labels_to_reference(
+                ref_times, frame_times, est_idxs, est_labels
             )
 
         # Label segments

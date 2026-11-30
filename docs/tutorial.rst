@@ -128,6 +128,7 @@ we would call ``process`` as follows::
     bounds, labels = msaf.process(audio_file, boundaries_id="foote", labels_id="cnmf")
 
 If ``"gt"`` is passed as the ``boundaries_id``, the annotated boundaries will be used (only works if there are available annotations in a file contained in ``../references/<audio_filename>.jams``).
+The returned boundaries are exactly the annotated ones, even though the label algorithm segments the features between these boundaries aligned to the closest following frame (e.g., beat).
 If ``None`` is passed as the ``labels_id``, no label algorithm is used (only silence and `-1` labels are returned).
 
 For more information about the available algorithms, please refer to the :doc:`algorithms` page.
