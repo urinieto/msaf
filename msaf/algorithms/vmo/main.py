@@ -65,7 +65,7 @@ def cluster(evecs, Cnorm, k, in_bound_idxs=None):
         if len(bound_idxs) <= k:
             k = len(bound_idxs)
 
-    X_sync = librosa.util.utils.sync(X.T, bound_idxs, aggregate=np.mean)
+    X_sync = librosa.util.sync(X.T, bound_idxs, aggregate=np.mean)
     c = sklearn.cluster.KMeans(n_clusters=k, n_init=50, max_iter=500)
     bound_segs = c.fit_predict(X_sync.T)
 

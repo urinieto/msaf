@@ -132,7 +132,7 @@ class Segmenter(SegmenterInterface):
             if self.framesync:
                 red = 0.1
                 F_copy = np.copy(F)
-                F = librosa.util.utils.sync(
+                F = librosa.util.sync(
                     F.T,
                     np.linspace(
                         0, F.shape[0], num=int(F.shape[0] * red), dtype=np.int64
