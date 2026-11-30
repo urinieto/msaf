@@ -1,12 +1,14 @@
 import os
 import shutil
+from types import ModuleType
 
 import jams
 import librosa
 import numpy as np
-from pytest import raises
+from pytest import mark, raises
 
 import msaf
+from msaf.exceptions import ConfigurationError
 from msaf.input_output import FileStruct
 
 # Global vars
@@ -150,3 +152,31 @@ def test_align_times():
     frames = np.array([0, 12, 19, 25, 31])
     aligned_times = msaf.io.align_times(times, frames)
     assert len(times) == len(aligned_times)
+
+
+def test_get_configuration_all_algorithms():
+    """No pair of boundary and label algorithms has parameters in common, and
+    no algorithm uses the names of the MSAF parameters (#52)."""
+    for bound_id in msaf.io.get_all_boundary_algorithms() + ["gt"]:
+        for label_id in msaf.io.get_all_label_algorithms() + [None]:
+            config = msaf.io.get_configuration("pcp", False, False, bound_id, label_id)
+            assert config["feature"] == "pcp"
+
+
+@mark.parametrize(
+    "fake_config, bound_id, label_id",
+    [
+        ({"M_gaussian": 1}, "foote", "fake_algo"),  # also in foote
+        ({"k": 1}, "fake_algo", "fmc2d"),  # also in fmc2d
+        ({"hier": True}, "fake_algo", None),  # set by MSAF
+        ({"feature": "mfcc"}, "foote", "fake_algo"),  # set by MSAF
+    ],
+)
+def test_get_configuration_conflicting_params(
+    monkeypatch, fake_config, bound_id, label_id
+):
+    fake = ModuleType("fake_algo")
+    fake.config = fake_config
+    monkeypatch.setattr(msaf.algorithms, "fake_algo", fake, raising=False)
+    with raises(ConfigurationError):
+        msaf.io.get_configuration("pcp", False, False, bound_id, label_id)

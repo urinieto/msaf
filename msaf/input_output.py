@@ -13,10 +13,24 @@ import numpy as np
 
 import msaf
 from msaf import utils
-from msaf.exceptions import NoEstimationsError
+from msaf.exceptions import ConfigurationError, NoEstimationsError
 
 # Put dataset config in a global var
 ds_config = msaf.config.dataset
+
+# Configuration keys set by MSAF, which can't be algorithm parameters
+RESERVED_CONFIG_KEYS = {
+    "annot_beats",
+    "feature",
+    "features",
+    "file_struct",
+    "frames_per_beat",
+    "framesync",
+    "hier",
+    "in_bound_idxs",
+    "in_labels",
+    "multibeat",
+}
 
 
 class FileStruct:
@@ -372,23 +386,38 @@ def get_configuration(
         config["frames_per_beat"] = msaf.config.frames_per_beat
     bound_config = {}
     if boundaries_id != "gt":
-        bound_config = eval(msaf.algorithms.__name__ + "." + boundaries_id).config
+        bound_config = _get_algorithm_config(boundaries_id)
         config.update(bound_config)
     if labels_id is not None:
-        label_config = eval(msaf.algorithms.__name__ + "." + labels_id).config
+        label_config = _get_algorithm_config(labels_id)
 
-        # Make sure we don't have parameter name duplicates
+        # Both algorithms share the same configuration, so a parameter in both
+        # would overwrite the other (#52)
         if labels_id != boundaries_id:
-            overlap = set(bound_config.keys()).intersection(set(label_config.keys()))
-            assert (
-                len(overlap) == 0
-            ), "Parameter {} must not exist both in {} and {} algorithms".format(
-                overlap,
-                boundaries_id,
-                labels_id,
-            )
+            overlap = set(bound_config).intersection(label_config)
+            if overlap:
+                raise ConfigurationError(
+                    "Parameter(s) {} exist in both the {} and {} algorithms, "
+                    "so one would overwrite the other. Please rename them in "
+                    "one of the algorithms.".format(
+                        sorted(overlap), boundaries_id, labels_id
+                    )
+                )
         config.update(label_config)
     return config
+
+
+def _get_algorithm_config(algo_id):
+    """Gets the parameters of the given algorithm, making sure they don't
+    overwrite the ones set by MSAF."""
+    algo_config = eval(msaf.algorithms.__name__ + "." + algo_id).config
+    reserved = RESERVED_CONFIG_KEYS.intersection(algo_config)
+    if reserved:
+        raise ConfigurationError(
+            "Parameter(s) {} of the {} algorithm are used by MSAF. Please "
+            "rename them.".format(sorted(reserved), algo_id)
+        )
+    return algo_config
 
 
 def get_dataset_files(in_path):

@@ -45,5 +45,9 @@ class WrongAlgorithmID(MSAFError):
     """This algorithm was not found in msaf."""
 
 
+class ConfigurationError(MSAFError):
+    """Exception class for algorithm parameters that would overwrite others."""
+
+
 class FramePerBeatTooHigh(MSAFError):
     """Frames per beat is higher than the number of frames between two beats"""
