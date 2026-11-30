@@ -179,7 +179,10 @@ class Features(metaclass=MetaFeatures):
         # Read annotations if they exist in correct folder
         if os.path.isfile(self.file_struct.ref_file):
             try:
-                jam = jams.load(self.file_struct.ref_file)
+                # Don't validate, like when reading the references, so that
+                # annotations that don't follow their schema don't break the
+                # features (e.g., the SALAMI labels of SPAM)
+                jam = jams.load(self.file_struct.ref_file, validate=False)
             except TypeError:
                 logging.warning(
                     "Can't read JAMS file %s. Maybe it's not "

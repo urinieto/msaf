@@ -254,6 +254,31 @@ def test_read_ann_beats_old_jams():
     assert frames is None
 
 
+def test_read_ann_beats_invalid_annotation(tmp_path):
+    """Annotations that don't follow their schema (like the SALAMI labels of
+    some SPAM references) don't prevent reading the beats."""
+    with open(os.path.join("fixtures", "chirp.jams")) as f:
+        jam = json.load(f)
+    segments = json.loads(json.dumps(jam["annotations"][0]))
+    segments["namespace"] = "segment_salami_lower"
+    segments["data"] = [
+        {"time": 0.0, "duration": 1.0, "value": "ZZZZZ", "confidence": None}
+    ]
+    jam["annotations"].append(segments)
+    ref_file = tmp_path / "chirp.jams"
+    with open(ref_file, "w") as f:
+        json.dump(jam, f)
+
+    my_file_struct = FileStruct(os.path.join("fixtures", "chirp.mp3"))
+    my_file_struct.ref_file = str(ref_file)
+    pcp = PCP(my_file_struct, FeatureTypes.ann_beatsync, sr=11025)
+    times, frames = pcp.read_ann_beats()
+    ref_times, _ = PCP(
+        file_struct, FeatureTypes.ann_beatsync, sr=11025
+    ).read_ann_beats()
+    np.testing.assert_array_equal(times, ref_times)
+
+
 def test_frame_times_old_jams():
     """Trying to use invalid jams file."""
     my_file_struct = FileStruct(os.path.join("fixtures", "chirp.mp3"))
