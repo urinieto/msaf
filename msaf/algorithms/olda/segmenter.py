@@ -71,7 +71,12 @@ def features(file_struct, annot_beats=False, framesync=False):
         if Z > 0:
             e_vecs = e_vecs / Z
 
-        return e_vecs.T.dot(X)
+        # Short tracks have fewer than k components: the missing ones are
+        # zero, so that the dimensions match the transform
+        Y = e_vecs.T.dot(X)
+        if Y.shape[0] < k:
+            Y = np.vstack((Y, np.zeros((k - Y.shape[0], Y.shape[1]))))
+        return Y
 
     # Latent factor repetition features
     def repetition(X, metric="euclidean"):
@@ -119,8 +124,8 @@ def features(file_struct, annot_beats=False, framesync=False):
 
     #########
     # Get the beat-sync chroma
-    C = chroma.T
-    C += C.min() + 0.1
+    # Not in place, since these are the cached features
+    C = chroma.T + chroma.min() + 0.1
     C = C / C.max(axis=0)
     C = 80 * np.log10(C)  # Normalize from -80 to 0
     # plt.imshow(C, interpolation="nearest", aspect="auto"); plt.show()
