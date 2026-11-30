@@ -5,7 +5,6 @@ import argparse
 import time
 
 import numpy as np
-import pylab as plt
 import scipy.cluster.vq as vq
 from scipy.spatial import distance
 
@@ -72,6 +71,8 @@ class XMeans:
 
             # print "Estimated K: ", curr_K
             if self.plot:
+                import matplotlib.pyplot as plt
+
                 plt.scatter(self.X[:, 0], self.X[:, 1])
                 plt.scatter(final_means[:, 0], final_means[:, 1], color="y")
                 plt.show()
@@ -121,6 +122,8 @@ class XMeans:
 
         # print "Estimated K: ", finalK
         if self.plot:
+            import matplotlib.pyplot as plt
+
             plt.subplot(2, 1, 1)
             plt.plot(K, bics, label="BIC")
             plt.plot(K[:-1], diff_bics, label="BIC diff")
@@ -202,6 +205,8 @@ class XMeans:
 
 def test_kmeans(K=5):
     """Test k-means with the synthetic data."""
+    import matplotlib.pyplot as plt
+
     X = XMeans.generate_2d_data(K=4)
     wX = vq.whiten(X)
     dic, dist = vq.kmeans(wX, K, iter=100)
