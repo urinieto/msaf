@@ -147,7 +147,12 @@ def segment(F, config, rng=None):
     labels: np.array
         Label of each segment.
     """
-    V = np.maximum(F.T, 0)
+    # PLCA needs non-negative data. Features with negative values (like the
+    # CQT in dB, which is all negative, or MFCCs) are shifted so that each
+    # dimension is zero at its 25th percentile, and then clipped
+    V = F.T
+    if V.min() < 0:
+        V = np.maximum(V - np.percentile(V, 25, axis=1, keepdims=True), 0)
     W, Z, H = siplca(
         V,
         config["siplca_rank"],

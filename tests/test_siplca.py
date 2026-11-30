@@ -71,3 +71,18 @@ def test_segment_aba():
     # The first and last sections have the same label, the middle one another
     frame_labels = np.repeat(est_labels, np.diff(idxs))
     assert frame_labels[50] == frame_labels[250] != frame_labels[150]
+
+
+def test_segment_negative_features():
+    """Features with negative values, like the CQT in dB (all negative),
+    are made non-negative instead of being clipped to zero."""
+    F, _ = _aba_chroma()
+    F_db = 20 * np.log10(F / F.max())
+    assert F_db.max() <= 0
+    cfg = dict(config, win=8)
+    idxs, est_labels = main.segment(F_db, cfg, rng=np.random.default_rng(0))
+    inner = np.asarray(idxs[1:-1])
+    for b in (100, 200):
+        assert np.min(np.abs(inner - b)) <= cfg["win"]
+    frame_labels = np.repeat(est_labels, np.diff(idxs))
+    assert frame_labels[50] == frame_labels[250] != frame_labels[150]
