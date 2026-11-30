@@ -21,10 +21,14 @@ def num_neighbors(n):
 
 def compute_laplacian(A_rep, A_loc, config):
     """Normalized Laplacian of the combined recurrence and path graph."""
+    # librosa needs the width to be below (n - 1) / 2, which very short
+    # tracks (a few seconds) don't allow with the default width
+    n = A_rep.shape[1]
+    width = max(1, min(config["rec_width"], (n - 1) // 2 - 1))
     R = librosa.segment.recurrence_matrix(
         A_rep,
-        k=num_neighbors(A_rep.shape[1]),
-        width=config["rec_width"],
+        k=num_neighbors(n),
+        width=width,
         mode="affinity",
         metric="cosine",
         sym=True,
