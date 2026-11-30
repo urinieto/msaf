@@ -9,7 +9,6 @@ ground truth (human annotated data).
 import logging
 import os
 
-import jams
 import mir_eval
 import numpy as np
 import pandas as pd
@@ -197,7 +196,7 @@ def compute_gt_results(
             exclude_levels=["segment_salami_function"],
         )
     else:
-        jam = jams.load(ref_file, validate=False)
+        jam = io.load_references(ref_file)
         ann = jam.search(namespace="segment_.*")[annotator_id]
         ref_inter, ref_labels = ann.to_interval_values()
 

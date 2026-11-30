@@ -106,6 +106,26 @@ def read_estimations(est_file, boundaries_id, labels_id=None, **params):
     return all_boundaries, all_labels
 
 
+def load_references(ref_file):
+    """Loads a reference JAMS file, validating it according to
+    `msaf.config.dataset.references_validation`.
+
+    Parameters
+    ----------
+    ref_file: str
+        Path to the reference JAMS file.
+
+    Returns
+    -------
+    jam: jams.JAMS
+        The loaded references.
+    """
+    validation = msaf.config.dataset.references_validation
+    return jams.load(
+        ref_file, validate=validation != "none", strict=validation == "strict"
+    )
+
+
 def read_references(audio_path, annotator_id=0):
     """Reads the boundary times and the labels.
 
@@ -135,7 +155,7 @@ def read_references(audio_path, annotator_id=0):
         os.path.basename(audio_path)[:-4] + ds_config.references_ext,
     )
 
-    jam = jams.load(jam_path, validate=False)
+    jam = load_references(jam_path)
     ann = jam.search(namespace="segment_.*")[annotator_id]
     ref_inters, ref_labels = ann.to_interval_values()
 
@@ -438,7 +458,7 @@ def read_hier_references(jams_file, annotation_id=0, exclude_levels=[]):
     hier_bounds = []
     hier_labels = []
     hier_levels = []
-    jam = jams.load(jams_file)
+    jam = load_references(jams_file)
     namespaces = [
         "segment_salami_upper",
         "segment_salami_function",

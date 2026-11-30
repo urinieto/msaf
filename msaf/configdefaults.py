@@ -82,6 +82,13 @@ AddConfigVar(
 AddConfigVar(
     "dataset.references_ext", "Extension for the reference files.", StrParam(".jams")
 )
+AddConfigVar(
+    "dataset.references_validation",
+    "How to validate the reference files against the JAMS schema: 'warn' "
+    "issues a warning for every problem found, 'strict' raises an error, "
+    "and 'none' skips the validation.",
+    EnumStr("warn", "strict", "none"),
+)
 
 
 # CQT Features

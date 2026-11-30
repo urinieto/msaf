@@ -4,7 +4,6 @@ MSAF."""
 import logging
 import os
 
-import jams
 import mir_eval
 import numpy as np
 
@@ -168,7 +167,7 @@ def plot_one_track(
         bid_lid += " + " + labels_id
     try:
         # Read file
-        jam = jams.load(file_struct.ref_file)
+        jam = io.load_references(file_struct.ref_file)
         ann = jam.search(namespace="segment_.*")[annotator_id]
         ref_inters, ref_labels = ann.to_interval_values()
 

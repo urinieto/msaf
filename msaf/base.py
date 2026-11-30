@@ -11,7 +11,6 @@ import logging
 import os
 from enum import Enum
 
-import jams
 import librosa
 import numpy as np
 
@@ -179,10 +178,7 @@ class Features(metaclass=MetaFeatures):
         # Read annotations if they exist in correct folder
         if os.path.isfile(self.file_struct.ref_file):
             try:
-                # Don't validate, like when reading the references, so that
-                # annotations that don't follow their schema don't break the
-                # features (e.g., the SALAMI labels of SPAM)
-                jam = jams.load(self.file_struct.ref_file, validate=False)
+                jam = msaf.io.load_references(self.file_struct.ref_file)
             except TypeError:
                 logging.warning(
                     "Can't read JAMS file %s. Maybe it's not "
