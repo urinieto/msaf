@@ -39,11 +39,12 @@ To include a new algorithm in MSAF, the following steps should be performed:
     4. The ``config.py`` should contain the following variables:
 
         * ``config``: variable with the parameters of the algorithm.
+          Since the boundary and label algorithms share the same configuration, the parameter names must not exist in any other algorithm that can be combined with this one (e.g., use ``label_norm_feats`` instead of ``norm_feats`` in a label algorithm), nor be one of the names set by MSAF (``feature``, ``framesync``, ``hier``, ...; see ``msaf.input_output.RESERVED_CONFIG_KEYS``).
         * ``algo_id``: string with the algorithm identifier.
         * ``is_boundary_type``: boolean that determines whether the algorithm allows boundary detection.
         * ``is_label_type``: boolean that determines whether the algorithm allows labeling.
 
     5. The ``segmenter.py`` should contain a class ``Segmenter`` that inherits from ``SegmenterInterface`` and implements the method ``processFlat``. This is where the main algorithm is implemented.
 
-In the folder `algorithms/example <https://github.com/urinieto/msaf/tree/master/msaf/algorithms/example>`_ an example of a new algorithm is included.
+In the folder `examples/segmenter <https://github.com/urinieto/msaf/tree/main/examples/segmenter>`_ an example of a new algorithm is included, and `examples/custom_segmenter.py <https://github.com/urinieto/msaf/blob/main/examples/custom_segmenter.py>`_ shows how to run it without adding it to MSAF.
 The easiest way to add a new algorithm to MSAF is to copy and paste the example directory to use it as the base code of the new algorithm.
