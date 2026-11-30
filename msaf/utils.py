@@ -162,6 +162,8 @@ def sonify_clicks(audio, clicks, out_file, fs, offset=0):
 def synchronize_labels(new_bound_idxs, old_bound_idxs, old_labels, N):
     """Synchronizes the labels from the old_bound_idxs to the new_bound_idxs.
 
+    Each new segment gets the old label that covers most of its frames.
+
     Parameters
     ----------
     new_bound_idxs: np.array
@@ -180,17 +182,24 @@ def synchronize_labels(new_bound_idxs, old_bound_idxs, old_labels, N):
     """
     assert len(old_bound_idxs) - 1 == len(old_labels)
 
-    # Construct unfolded labels array
-    unfold_labels = np.zeros(N)
-    for i, (bound_idx, label) in enumerate(zip(old_bound_idxs[:-1], old_labels)):
-        unfold_labels[bound_idx : old_bound_idxs[i + 1]] = label
+    # Label of each frame, as indices of the unique labels (the last boundary
+    # is the last frame, which belongs to the last segment)
+    unique_labels, label_idxs = np.unique(old_labels, return_inverse=True)
+    frame_labels = np.full(N, label_idxs[-1])
+    for i, label_idx in enumerate(label_idxs):
+        frame_labels[old_bound_idxs[i] : old_bound_idxs[i + 1]] = label_idx
 
-    # Construct new labels
-    new_labels = np.zeros(len(new_bound_idxs) - 1)
-    for i, bound_idx in enumerate(new_bound_idxs[:-1]):
-        new_labels[i] = np.median(unfold_labels[bound_idx : new_bound_idxs[i + 1]])
+    # Most common label of each new segment (including the last frame in the
+    # last segment)
+    new_labels = []
+    for i in range(len(new_bound_idxs) - 1):
+        start = new_bound_idxs[i]
+        end = new_bound_idxs[i + 1] + (i == len(new_bound_idxs) - 2)
+        seg = frame_labels[start : max(end, start + 1)]
+        counts = np.bincount(seg, minlength=len(unique_labels))
+        new_labels.append(unique_labels[np.argmax(counts)])
 
-    return new_labels
+    return np.asarray(new_labels)
 
 
 def process_segmentation_level(est_idxs, est_labels, N, frame_times, dur):
