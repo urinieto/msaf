@@ -30,3 +30,25 @@ def test_spectral_decomposition_of_asymmetric_laplacian():
     # The leading eigenpairs used for clustering are true eigenpairs of L
     k = config["num_layers"]
     npt.assert_allclose(L @ evecs[:, :k], evecs[:, :k] * evals[:k], atol=1e-10)
+
+
+def test_recurrence_neighbors(monkeypatch):
+    """The recurrence matrix links 1 + ceil(2 log2(n)) neighbors, as in the
+    original implementation, instead of librosa's 2 sqrt(n) (#53)."""
+    import librosa
+
+    from msaf.algorithms.scluster.main2 import num_neighbors
+
+    assert [num_neighbors(n) for n in (200, 443, 1300)] == [17, 19, 22]
+
+    calls = []
+    recurrence_matrix = librosa.segment.recurrence_matrix
+
+    def spy(*args, **kwargs):
+        calls.append(kwargs.get("k"))
+        return recurrence_matrix(*args, **kwargs)
+
+    monkeypatch.setattr(librosa.segment, "recurrence_matrix", spy)
+    C = _synthetic_features()
+    compute_laplacian(C, C, config)
+    assert calls == [num_neighbors(C.shape[1])]

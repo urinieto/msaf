@@ -11,10 +11,23 @@ import scipy
 import sklearn.cluster
 
 
+def num_neighbors(n):
+    """Number of nearest neighbors to link in the recurrence matrix of `n`
+    frames, as in the original implementation. librosa's default,
+    2 * sqrt(n), links too many frames, which tends to merge most of the
+    track into one label (#53)."""
+    return 1 + int(np.ceil(2 * np.log2(n)))
+
+
 def compute_laplacian(A_rep, A_loc, config):
     """Normalized Laplacian of the combined recurrence and path graph."""
     R = librosa.segment.recurrence_matrix(
-        A_rep, width=config["rec_width"], mode="affinity", metric="cosine", sym=True
+        A_rep,
+        k=num_neighbors(A_rep.shape[1]),
+        width=config["rec_width"],
+        mode="affinity",
+        metric="cosine",
+        sym=True,
     )
 
     # Enhance diagonals with a median filter (Equation 2)
