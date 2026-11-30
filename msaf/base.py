@@ -631,6 +631,20 @@ class Features(metaclass=MetaFeatures):
         return frame_times
 
     @property
+    def framesync_features(self):
+        """The frame-synchronous features, whatever the type of features
+        selected (e.g., for algorithms that analyze the frames directly)."""
+        self.features  # Make sure they are computed or read
+        return self._framesync_features
+
+    @property
+    def framesync_times(self):
+        """The times of the frame-synchronous features."""
+        self.features  # Make sure they are computed or read
+        self._compute_framesync_times()
+        return self._framesync_times
+
+    @property
     def features(self):
         """This getter will compute the actual features if they haven't been
         computed yet.

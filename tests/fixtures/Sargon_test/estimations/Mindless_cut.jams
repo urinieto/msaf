@@ -14,6 +14,7 @@
         "validation": "",
         "data_source": "MSAF"
       },
+      "namespace": "segment_open",
       "data": [
         {
           "time": 0.0,
@@ -73,7 +74,85 @@
         "bound_norm_feats": Infinity,
         "hier": false
       },
+      "time": 0,
+      "duration": null
+    },
+    {
+      "annotation_metadata": {
+        "curator": {
+          "name": "",
+          "email": ""
+        },
+        "annotator": {},
+        "version": "0.1.84",
+        "corpus": "",
+        "annotation_tools": "",
+        "annotation_rules": "",
+        "validation": "",
+        "data_source": "MSAF"
+      },
       "namespace": "segment_open",
+      "data": [
+        {
+          "time": 0.0,
+          "duration": 0.4179591836734694,
+          "value": "A",
+          "confidence": null
+        },
+        {
+          "time": 0.4179591836734694,
+          "duration": 0.8359183673469387,
+          "value": "@",
+          "confidence": null
+        },
+        {
+          "time": 1.253877551020408,
+          "duration": 15.789569160997733,
+          "value": "@",
+          "confidence": null
+        },
+        {
+          "time": 17.04344671201814,
+          "duration": 13.235374149659862,
+          "value": "@",
+          "confidence": null
+        },
+        {
+          "time": 30.278820861678003,
+          "duration": 11.981496598639456,
+          "value": "@",
+          "confidence": null
+        },
+        {
+          "time": 42.26031746031746,
+          "duration": 18.575963718820866,
+          "value": "@",
+          "confidence": null
+        },
+        {
+          "time": 60.836281179138325,
+          "duration": 2.565714285714286,
+          "value": "@",
+          "confidence": null
+        }
+      ],
+      "sandbox": {
+        "boundaries_id": "sf",
+        "labels_id": null,
+        "timestamp": "2026/11/30 07:43:06",
+        "annot_beats": false,
+        "feature": "pcp",
+        "framesync": false,
+        "sf_hop": 0.139,
+        "m_embedded": 2.5,
+        "k_nearest": 0.03,
+        "time_kernel": 32,
+        "lag_kernel": 0.3,
+        "peak_thres": 0.05,
+        "peak_window": 6,
+        "bound_norm_feats": "log",
+        "hier": false
+      },
       "time": 0,
       "duration": null
     }
