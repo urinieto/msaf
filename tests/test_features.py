@@ -1,9 +1,12 @@
 import json
 import os
+import warnings
 from enum import Enum
 
+import jams
 import librosa
 import numpy as np
+import pytest
 from pytest import raises
 
 # Msaf imports
@@ -252,6 +255,52 @@ def test_read_ann_beats_old_jams():
     times, frames = pcp.read_ann_beats()
     assert times is None
     assert frames is None
+
+
+def _invalid_references(tmp_path):
+    """Copy of the chirp references with an annotation that doesn't follow
+    its schema (like the SALAMI labels of some SPAM references)."""
+    with open(os.path.join("fixtures", "chirp.jams")) as f:
+        jam = json.load(f)
+    segments = json.loads(json.dumps(jam["annotations"][0]))
+    segments["namespace"] = "segment_salami_lower"
+    segments["data"] = [
+        {"time": 0.0, "duration": 1.0, "value": "ZZZZZ", "confidence": None}
+    ]
+    jam["annotations"].append(segments)
+    ref_file = tmp_path / "chirp.jams"
+    with open(ref_file, "w") as f:
+        json.dump(jam, f)
+    return str(ref_file)
+
+
+@pytest.mark.parametrize("validation", ["warn", "none"])
+def test_read_ann_beats_invalid_annotation(tmp_path, monkeypatch, validation):
+    """Invalid annotations don't prevent reading the beats, and only warn
+    when validating."""
+    monkeypatch.setattr(msaf.config.dataset, "references_validation", validation)
+    my_file_struct = FileStruct(os.path.join("fixtures", "chirp.mp3"))
+    my_file_struct.ref_file = _invalid_references(tmp_path)
+    pcp = PCP(my_file_struct, FeatureTypes.ann_beatsync, sr=11025)
+    with warnings.catch_warnings(record=True) as w:
+        warnings.simplefilter("always")
+        times, frames = pcp.read_ann_beats()
+    schema_warnings = [x for x in w if "ZZZZZ" in str(x.message)]
+    assert len(schema_warnings) == (validation == "warn")
+    ref_times, _ = PCP(
+        file_struct, FeatureTypes.ann_beatsync, sr=11025
+    ).read_ann_beats()
+    np.testing.assert_array_equal(times, ref_times)
+
+
+def test_read_ann_beats_invalid_annotation_strict(tmp_path, monkeypatch):
+    """Invalid annotations raise an error with strict validation."""
+    monkeypatch.setattr(msaf.config.dataset, "references_validation", "strict")
+    my_file_struct = FileStruct(os.path.join("fixtures", "chirp.mp3"))
+    my_file_struct.ref_file = _invalid_references(tmp_path)
+    pcp = PCP(my_file_struct, FeatureTypes.ann_beatsync, sr=11025)
+    with raises(jams.SchemaError):
+        pcp.read_ann_beats()
 
 
 def test_frame_times_old_jams():
