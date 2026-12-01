@@ -52,3 +52,17 @@ def test_recurrence_neighbors(monkeypatch):
     C = _synthetic_features()
     compute_laplacian(C, C, config)
     assert calls == [num_neighbors(C.shape[1])]
+
+
+def test_short_track():
+    """Tracks of a few seconds have too few frames for the default width of
+    the recurrence matrix."""
+    from msaf.algorithms.scluster.main2 import do_segmentation
+
+    n = 11  # Just above msaf.config.minimum_frames
+    rng = np.random.default_rng(0)
+    C, M = rng.random((12, n)), rng.random((14, n))
+    idxs, labels, _ = do_segmentation(C, M, dict(config, hier=False))
+    assert idxs[0] == 0 and idxs[-1] == n - 1
+    idxs, labels, _ = do_segmentation(C, M, dict(config, hier=True))
+    assert all(level[0] == 0 and level[-1] == n - 1 for level in idxs)
