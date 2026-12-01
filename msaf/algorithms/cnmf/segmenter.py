@@ -224,7 +224,7 @@ class Segmenter(SegmenterInterface):
                 est_labels = [1]
             else:
                 est_idxs = self.in_bound_idxs
-                est_labels = [1] * (len(est_idxs) + 1)
+                est_labels = [1] * (len(est_idxs) - 1)
 
         # Make sure that the first and last boundaries are included
         assert est_idxs[0] == 0 and est_idxs[-1] == F.shape[0] - 1
