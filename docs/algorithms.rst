@@ -7,25 +7,30 @@ MSAF comes with two types of algorithms: *boundary detection* and *label cluster
 Below, the included algorithms are discussed and classified based on these two categories.
 Note that some algorithms can actually approach both subproblems.
 
-Additionally, two other algorithms published under a GPL license can be obtained from
-the `msaf-gpl repo <https://github.com/urinieto/msaf-gpl>`_.
+The Constrained Clustering and Shift-Invariant PLCA algorithms used to be in the
+`msaf-gpl repo <https://github.com/urinieto/msaf-gpl>`_ due to their GPL license, and
+are now included in MSAF as new implementations, based on their papers.
 
 Boundary Algorithms
 -------------------
 
+.. automodule:: msaf.algorithms.cc
 .. automodule:: msaf.algorithms.foote
 .. automodule:: msaf.algorithms.cnmf
 .. automodule:: msaf.algorithms.olda
 .. automodule:: msaf.algorithms.scluster
 .. automodule:: msaf.algorithms.sf
+.. automodule:: msaf.algorithms.siplca
 .. automodule:: msaf.algorithms.vmo
 
 Label Algorithms
 ----------------
 
+.. automodule:: msaf.algorithms.cc
 .. automodule:: msaf.algorithms.fmc2d
 .. automodule:: msaf.algorithms.cnmf
 .. automodule:: msaf.algorithms.scluster
+.. automodule:: msaf.algorithms.siplca
 .. automodule:: msaf.algorithms.vmo
 
 Adding A New Algorithm to MSAF
