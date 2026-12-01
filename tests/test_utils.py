@@ -3,6 +3,7 @@ import os
 
 import librosa
 import numpy as np
+import pytest
 import numpy.testing as npt
 
 import msaf
@@ -97,15 +98,30 @@ def test_align_end_hierarchies():
 def test_lognormalize():
     # Just check that we're not overwriting data
     X = np.random.random((300, 10))
+    X_orig = X.copy()
     Y = msaf.utils.lognormalize(X)
     assert not np.array_equal(X, Y)
+    np.testing.assert_array_equal(X, X_orig)
 
 
 def test_min_max_normalize():
     # Just check that we're not overwriting data
     X = np.random.random((300, 10))
+    X_orig = X.copy()
     Y = msaf.utils.min_max_normalize(X)
     assert not np.array_equal(X, Y)
+    np.testing.assert_array_equal(X, X_orig)
+
+
+@pytest.mark.parametrize("norm_type", ["min_max", "log", np.inf, None])
+def test_normalize(norm_type):
+    """The features are not modified (they can be shared by the boundary
+    and label algorithms), and the result is finite."""
+    X = np.random.random((300, 10)) * 80 - 80  # Like a CQT in dB
+    X_orig = X.copy()
+    Y = msaf.utils.normalize(X, norm_type)
+    np.testing.assert_array_equal(X, X_orig)
+    assert Y.shape == X.shape and np.all(np.isfinite(Y))
 
 
 def test_process_segmentation_level():

@@ -17,12 +17,13 @@ def lognormalize(F, floor=0.1, min_db=-80):
 
 def min_max_normalize(F, floor=0.001):
     """Normalizes features such that each vector is between floor to 1."""
-    F += -F.min() + floor
+    # Not in place, since F could be the features shared by other algorithms
+    F = F - F.min() + floor
     F = F / F.max(axis=0)
     return F
 
 
-def normalize(X, norm_type, floor=0.0, min_db=-80):
+def normalize(X, norm_type, floor=None, min_db=-80):
     """Normalizes the given matrix of features.
 
     Parameters
@@ -37,6 +38,12 @@ def normalize(X, norm_type, floor=0.0, min_db=-80):
         - `0`: Number of non-zeros
         - float: Corresponding l_p norm.
         - None : No normalization is performed
+    floor: float
+        Value of the minimum after the min/max scaling (for `"min_max"` and
+        `"log"`). `None` for the default: 0 for `"min_max"` and 0.1 for
+        `"log"` (which needs it to be positive).
+    min_db: float
+        Minimum value of the logarithmic scaling (for `"log"`).
 
     Returns
     -------
@@ -45,9 +52,9 @@ def normalize(X, norm_type, floor=0.0, min_db=-80):
     """
     if isinstance(norm_type, str):
         if norm_type == "min_max":
-            return min_max_normalize(X, floor=floor)
+            return min_max_normalize(X, floor=0.0 if floor is None else floor)
         if norm_type == "log":
-            return lognormalize(X, floor=floor, min_db=min_db)
+            return lognormalize(X, floor=0.1 if floor is None else floor, min_db=min_db)
     return librosa.util.normalize(X, norm=norm_type, axis=1)
 
 
