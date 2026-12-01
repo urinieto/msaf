@@ -388,3 +388,65 @@ def test_read_features_wrong_fun():
     mfcc.ref_power = np.mean
     with raises(FeatureParamsError):
         mfcc.read_features()
+
+
+@pytest.mark.parametrize(
+    "beat_frames, starts",
+    [
+        ([3, 6], [0, 3, 6]),
+        ([0, 3, 6], [0, 3, 6]),
+        ([3, 6, 9], [0, 3, 6, 9]),
+        ([3, 6, 6, 20], [0, 3, 6]),
+        ([], []),
+    ],
+)
+def test_beatsync_times(beat_frames, starts):
+    """Each beat-synchronous time is the start of the frames averaged into
+    the corresponding beat-synchronous frame."""
+    pcp = PCP(file_struct, FeatureTypes.est_beatsync, sr=11025)
+    pcp._framesync_features = np.random.random((10, 12))
+    beat_frames = np.asarray(beat_frames, dtype=int)
+    beat_times = librosa.frames_to_time(beat_frames, sr=11025, hop_length=1024)
+    # Times of the beats between frames, to check that these are kept
+    beat_times = beat_times + 0.01
+
+    feats = pcp.compute_beat_sync_features(beat_frames, pad=True)
+    times = pcp._compute_beatsync_times(beat_times, beat_frames)
+
+    assert len(times) == len(feats)
+    expected = librosa.frames_to_time(np.asarray(starts), sr=11025, hop_length=1024)
+    expected[1:] += 0.01
+    assert np.allclose(times, expected)
+    for i, start in enumerate(starts):
+        end = starts[i + 1] if i + 1 < len(starts) else 10
+        assert np.allclose(feats[i], pcp._framesync_features[start:end].mean(axis=0))
+
+
+@pytest.mark.parametrize(
+    "audio, feat_type, beats_attr",
+    [
+        (
+            os.path.join("fixtures", "Sargon_test", "audio", "Mindless_cut.mp3"),
+            FeatureTypes.est_beatsync,
+            "_est_beats_times",
+        ),
+        (
+            os.path.join("fixtures", "chirp.mp3"),
+            FeatureTypes.ann_beatsync,
+            "_ann_beats_times",
+        ),
+    ],
+)
+def test_frame_times_beatsync(tmp_path, audio, feat_type, beats_attr):
+    """The beat-synchronous frames start at 0 and then at each beat, both
+    when computing the features and when reading them from a file."""
+    my_file_struct = FileStruct(audio)
+    my_file_struct.ref_file = os.path.join("fixtures", "chirp.jams")
+    my_file_struct.features_file = str(tmp_path / "features.json")
+    for _ in range(2):  # Compute, then read
+        pcp = PCP(my_file_struct, feat_type, sr=11025)
+        feats, times = pcp.features, pcp.frame_times
+        beats = getattr(pcp, beats_attr)
+        assert len(times) == len(feats) > 0
+        assert times[0] == 0
+        assert np.allclose(times[1:], beats[beats > 0][: len(times) - 1])

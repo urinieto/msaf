@@ -322,26 +322,58 @@ class Features(metaclass=MetaFeatures):
         subdivision_feats = self.compute_beat_sync_features(edges, pad=False)
         return self._shape_beatwise(subdivision_feats), np.copy(beat_times[:-1])
 
-    def _pad_beats_times(self, beat_times, beatsync_feats):
-        """Pad the beat_times with the last frametimes if necessary
+    def _compute_beatsync_times(self, beat_times, beat_frames):
+        """Computes the start time of each beat-synchronous frame.
+
+        The beat-synchronous features average the frames between consecutive
+        beats, padded to span the whole track (see
+        `compute_beat_sync_features`), so the first one starts at 0, before
+        the first beat, and each of the next ones at a beat.
+
         Parameters
-        -----------
-            beat_times: np.array
-                the beats times to pad
-            beatsync_features: np.array
-                The features corresponding to the beats
+        ----------
+        beat_times: np.array
+            The times of the beats (in seconds).
+        beat_frames: np.array
+            The frame indices of the beats.
+
         Returns
-        ---------
-            beatsync_times: np.array
-                the padded beats times
+        -------
+        beatsync_times: np.array
+            The start time of each beat-synchronous frame.
+            `None` if `beat_frames` is `None`.
         """
-        if beatsync_feats is None:
+        if beat_frames is None:
             return None
-        beatsync_times = np.copy(beat_times)
-        if beatsync_times.shape[0] != beatsync_feats.shape[0]:
-            beatsync_times = np.concatenate(
-                (beatsync_times, [self._framesync_times[-1]])
-            )
+        if len(beat_frames) == 0:
+            # librosa.util.sync returns no frames without beats
+            return np.empty(0)
+
+        # Same intervals as in librosa.util.sync
+        slices = librosa.util.index_to_slice(
+            np.asarray(beat_frames, dtype=int),
+            idx_min=0,
+            idx_max=self._framesync_features.shape[0],
+            pad=True,
+        )
+        starts = [s.start for s in slices]
+
+        # Use the times of the beats, which are more precise than their frames
+        beat_frame_times = {}
+        for frame, time in zip(beat_frames, beat_times):
+            beat_frame_times.setdefault(int(frame), float(time))
+        beatsync_times = np.array(
+            [
+                beat_frame_times.get(start, t)
+                for start, t in zip(
+                    starts,
+                    librosa.frames_to_time(
+                        starts, sr=self.sr, hop_length=self.hop_length
+                    ),
+                )
+            ]
+        )
+        beatsync_times[0] = 0
         return beatsync_times
 
     def read_features(self, tol=1e-3):
@@ -394,19 +426,25 @@ class Features(metaclass=MetaFeatures):
 
             # Store actual features
             self._est_beats_times = np.array(feats["est_beats"])
-            self._est_beatsync_times = np.array(feats["est_beatsync_times"])
             self._est_beats_frames = librosa.core.time_to_frames(
                 self._est_beats_times, sr=self.sr, hop_length=self.hop_length
             )
             self._framesync_features = np.array(feats[self.get_id()]["framesync"])
             self._est_beatsync_features = np.array(feats[self.get_id()]["est_beatsync"])
+            # The stored beat-synchronous times are not read, since older
+            # versions of MSAF stored them shifted by one beat
+            self._est_beatsync_times = self._compute_beatsync_times(
+                self._est_beats_times, self._est_beats_frames
+            )
 
             # Read annotated beats if available
             if "ann_beats" in feats.keys():
                 self._ann_beats_times = np.array(feats["ann_beats"])
-                self._ann_beatsync_times = np.array(feats["ann_beatsync_times"])
                 self._ann_beats_frames = librosa.core.time_to_frames(
                     self._ann_beats_times, sr=self.sr, hop_length=self.hop_length
+                )
+                self._ann_beatsync_times = self._compute_beatsync_times(
+                    self._ann_beats_times, self._ann_beats_frames
                 )
                 self._ann_beatsync_features = np.array(
                     feats[self.get_id()]["ann_beatsync"]
@@ -582,11 +620,11 @@ class Features(metaclass=MetaFeatures):
         self._ann_beatsync_features = self.compute_beat_sync_features(
             self._ann_beats_frames, pad
         )
-        self._est_beatsync_times = self._pad_beats_times(
-            self._est_beats_times, self._est_beatsync_features
+        self._est_beatsync_times = self._compute_beatsync_times(
+            self._est_beats_times, self._est_beats_frames
         )
-        self._ann_beatsync_times = self._pad_beats_times(
-            self._ann_beats_times, self._ann_beatsync_features
+        self._ann_beatsync_times = self._compute_beatsync_times(
+            self._ann_beats_times, self._ann_beats_frames
         )
 
         # Multibeat (beatwise) features. Beats that are too short for
