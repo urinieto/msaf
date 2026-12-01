@@ -1,5 +1,6 @@
 import logging
 import os
+import types
 
 import numpy as np
 import numpy.testing as npt
@@ -56,3 +57,30 @@ def test_errors_are_not_hidden(monkeypatch, tmp_path, hier):
     S = _segmenter(monkeypatch, F, 60, transform=str(transform))
     with pytest.raises(ValueError):
         S.processHierarchical() if hier else S.processFlat()
+
+
+@pytest.mark.parametrize("n_frames", [12, 40])
+def test_features_short_track(monkeypatch, n_frames):
+    """Short tracks have fewer repetition components than N_REP, which are
+    padded so that the features match the dimensions of the transform."""
+    rng = np.random.default_rng(0)
+    dur = n_frames * 0.5
+    feats = {
+        "pcp": rng.random((n_frames, olda.N_CHROMA)),
+        "mfcc": rng.normal(size=(n_frames, olda.N_MFCC)),
+    }
+    cached = {k: v.copy() for k, v in feats.items()}
+
+    def select_features(feature, *args, **kwargs):
+        return types.SimpleNamespace(
+            features=feats[feature],
+            frame_times=np.arange(n_frames) * 0.5,
+            dur=dur,
+        )
+
+    monkeypatch.setattr(olda.Features, "select_features", select_features)
+    X, _ = olda.features(msaf.io.FileStruct(audio_file))
+    assert X.shape == (olda.load_transform(None).shape[0], n_frames)
+    # The cached features are not modified
+    for k in feats:
+        npt.assert_array_equal(feats[k], cached[k])
