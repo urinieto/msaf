@@ -1,103 +1,131 @@
+"""Structural Features segmenter."""
+
 import librosa
 import numpy as np
 from scipy import ndimage
-from scipy.spatial import distance
 
+import msaf
 import msaf.utils as U
 from msaf.algorithms.interface import SegmenterInterface
 
 
-def median_filter(X, M=8):
-    """Median filter along the first axis of the feature matrix X."""
-    for i in range(X.shape[1]):
-        X[:, i] = ndimage.median_filter(X[:, i], size=M)
-    return X
+def average_frames(F, times, hop):
+    """Averages consecutive frames of F (frames x dims) so that their hop
+    is as close as possible to `hop` seconds.
+
+    Returns the averaged features, the time of each new frame (the time of
+    its first original frame), and the new hop in seconds.
+    """
+    frame_hop = np.median(np.diff(times)) if len(times) > 1 else hop
+    r = max(1, int(round(hop / frame_hop)))
+    n = len(F) // r
+    F = F[: n * r].reshape(n, r, -1).mean(axis=1)
+    return F, times[: n * r : r], frame_hop * r
 
 
-def gaussian_filter(X, M=8, axis=0):
-    """Gaussian filter along the first axis of the feature matrix X."""
-    for i in range(X.shape[axis]):
-        if axis == 1:
-            X[:, i] = ndimage.gaussian_filter(X[:, i], sigma=M / 2.0)
-        elif axis == 0:
-            X[i, :] = ndimage.gaussian_filter(X[i, :], sigma=M / 2.0)
-    return X
+def embedded_space(X, m):
+    """Delay coordinates: each frame is concatenated with its `m - 1`
+    previous frames, from the frame `m - 1` on."""
+    N = len(X)
+    return np.hstack([X[m - 1 - j : N - j] for j in range(m)])
 
 
-def compute_ssm(X, metric="seuclidean"):
-    """Computes the self-similarity matrix of X."""
-    D = distance.pdist(X, metric=metric)
-    D = distance.squareform(D)
-    D /= float(D.max())
-    return 1 - D
-
-
-def compute_nc(X):
-    """Computes the novelty curve from the structural features."""
-    N = X.shape[0]
-    # nc = np.sum(np.diff(X, axis=0), axis=1) # Difference between SF's
-
-    nc = np.zeros(N)
-    for i in range(N - 1):
-        nc[i] = distance.euclidean(X[i, :], X[i + 1, :])
-
-    # Normalize
-    nc += np.abs(nc.min())
-    nc /= float(nc.max())
-    return nc
-
-
-def pick_peaks(nc, L=16, offset_denom=0.1):
-    """Obtain peaks from a novelty curve using an adaptive threshold."""
-    offset = nc.mean() * float(offset_denom)
-    th = ndimage.median_filter(nc, size=L) + offset
-    # th = ndimage.gaussian_filter(nc, sigma=L/2., mode="nearest") + offset
-    # import pylab as plt
-    # plt.plot(nc)
-    # plt.plot(th)
-    # plt.show()
-    # th = np.ones(nc.shape[0]) * nc.mean() - 0.08
-    peaks = []
-    for i in range(1, nc.shape[0] - 1):
-        # is it a peak?
-        if nc[i - 1] < nc[i] and nc[i] > nc[i + 1]:
-            # is it above the threshold?
-            if nc[i] > th[i]:
-                peaks.append(i)
-    return peaks
-
-
-def circular_shift(X):
-    """Shifts circularly the X squre matrix in order to get a time-lag
-    matrix."""
-    N = X.shape[0]
-    L = np.zeros(X.shape)
-    for i in range(N):
-        L[i, :] = np.asarray([X[(i + j) % N, j] for j in range(N)])
+def circular_time_lag(R):
+    """Circular time-lag matrix of the recurrence plot R, such that
+    L[i, j] = R[(i + j) % N, j]."""
+    L = np.empty(R.shape, dtype=np.float32)
+    for j in range(R.shape[1]):
+        L[:, j] = np.roll(R[:, j], -j)
     return L
 
 
-def embedded_space(X, m, tau=1):
-    """Time-delay embedding with m dimensions and tau delays."""
-    N = X.shape[0] - int(np.ceil(m))
-    Y = np.zeros((N, int(np.ceil(X.shape[1] * m))))
-    for i in range(N):
-        # print X[i:i+m,:].flatten().shape, w, X.shape
-        # print Y[i,:].shape
-        rem = int((m % 1) * X.shape[1])  # Reminder for float m
-        Y[i, :] = np.concatenate((X[i : i + int(m), :].flatten(), X[i + int(m), :rem]))
-    return Y
+def gaussian_window(n):
+    """Gaussian window of n samples with a variance of 0.16 (over [-1, 1]),
+    which is close to zero at its borders, normalized to sum to one."""
+    n = max(1, int(round(n)))
+    g = np.exp(-(np.linspace(-1, 1, n) ** 2) / (2 * 0.16)) if n > 1 else np.ones(1)
+    return g / g.sum()
+
+
+def structural_features(L, lag_size, time_size):
+    """Smooths the time-lag matrix L (lag x time) with a Gaussian kernel of
+    `lag_size` x `time_size` samples (the lag axis is circular)."""
+    P = ndimage.convolve1d(L, gaussian_window(lag_size), axis=0, mode="wrap")
+    return ndimage.convolve1d(P, gaussian_window(time_size), axis=1, mode="constant")
+
+
+def compute_nc(SF):
+    """Novelty curve: distance between consecutive structural features (the
+    columns of SF), normalized between 0 and 1."""
+    nc = np.linalg.norm(np.diff(SF, axis=1), axis=0)
+    nc -= nc.min()
+    return nc / nc.max() if nc.max() > 0 else nc
+
+
+def pick_peaks(nc, thres, half_win):
+    """Peaks of the novelty curve: values above `thres` that are the maximum
+    of the window of `half_win` samples around them."""
+    peaks = []
+    for i in range(len(nc)):
+        win = nc[max(0, i - half_win) : i + half_win + 1]
+        if nc[i] > thres and nc[i] == win.max():
+            peaks.append(i)
+    return np.asarray(peaks, dtype=int)
+
+
+def segment(F, hop, config):
+    """Finds the boundaries of the features F (frames x dims, with a
+    constant hop in seconds) with structural features.
+
+    Returns
+    -------
+    bounds: np.array
+        Indices of the frames of F where the segments start (excluding 0).
+    """
+    m = int(round(config["m_embedded"] / hop)) + 1
+    if len(F) - (m - 1) < msaf.config.minimum_frames:
+        return np.array([], dtype=int)
+
+    # Embedding of the past context, and recurrence plot from the mutual
+    # nearest neighbors
+    X = embedded_space(F, m)
+    N = len(X)
+    R = librosa.segment.recurrence_matrix(
+        X.T, k=max(1, int(config["k_nearest"] * N)), width=1, sym=True
+    )
+
+    # Structural features: the smoothed circular time-lag matrix
+    SF = structural_features(
+        circular_time_lag(R),
+        config["lag_kernel"] / hop,
+        config["time_kernel"] / hop,
+    )
+
+    # Peaks of the novelty curve
+    nc = compute_nc(SF)
+    peaks = pick_peaks(
+        nc, config["peak_thres"], int(round(config["peak_window"] / hop / 2))
+    )
+
+    # Back to the frames of F: X[i] is centered at frame i + (m - 1) / 2,
+    # and the novelty at i is the change from X[i] to X[i + 1]
+    bounds = peaks + (m - 1) // 2 + 1
+    return bounds[(bounds > 0) & (bounds < len(F))]
 
 
 class Segmenter(SegmenterInterface):
     """
-    This script identifies the boundaries of a given track using the Serrà
-    method:
+    This script identifies the boundaries of a given track using the
+    Structural Features method:
 
-    Serrà, J., Müller, M., Grosche, P., & Arcos, J. L. (2012). Unsupervised
-    Detection of Music Boundaries by Time Series Structure Features.
-    In Proc. of the 26th AAAI Conference on Artificial Intelligence
-    (pp. 1613–1619).Toronto, Canada.
+    Serrà, J., Müller, M., Grosche, P., & Arcos, J. L. (2014). Unsupervised
+    Music Structure Annotation by Time Series Structure Features and Segment
+    Similarity. IEEE Transactions on Multimedia, 16(5), 1229–1240.
+
+    The features are analyzed at a fixed hop of about 139 ms (``sf_hop``),
+    as in the paper, independently of the type of features selected (e.g.,
+    beat-synchronous); the boundaries are then placed on the closest frames
+    of the selected features.
     """
 
     def processFlat(self):
@@ -106,96 +134,28 @@ class Segmenter(SegmenterInterface):
         Returns
         -------
         est_idxs : np.array(N)
-            Estimated times for the segment boundaries in frame indices.
+            Estimated indices for the segment boundaries in frames.
         est_labels : np.array(N-1)
             Estimated labels for the segments.
         """
-        # Structural Features params
-        Mp = self.config["Mp_adaptive"]  # Size of the adaptive threshold for
-        # peak picking
-        od = self.config["offset_thres"]  # Offset coefficient for adaptive
-        # thresholding
+        n_frames = self._preprocess().shape[0]
+        frame_times = self.features.frame_times
 
-        M = self.config["M_gaussian"]  # Size of gaussian kernel in beats
-        m = self.config["m_embedded"]  # Number of embedded dimensions
-        k = self.config["k_nearest"]  # k*N-nearest neighbors for the
-        # recurrence plot
+        # Analyze the frame-synchronous features at a fixed hop
+        F, times, hop = average_frames(
+            self.features.framesync_features,
+            self.features.framesync_times,
+            self.config["sf_hop"],
+        )
+        F = U.normalize(F, norm_type=self.config["bound_norm_feats"], floor=0.1)
+        bounds = segment(F, hop, self.config)
 
-        # Preprocess to obtain features, times, and input boundary indices
-        F = self._preprocess()
-
-        # Normalize
-        F = U.normalize(F, norm_type=self.config["bound_norm_feats"])
-
-        # Check size in case the track is too short
-        if F.shape[0] > 20:
-            if self.framesync:
-                red = 0.1
-                F_copy = np.copy(F)
-                F = librosa.util.sync(
-                    F.T,
-                    np.linspace(
-                        0, F.shape[0], num=int(F.shape[0] * red), dtype=np.int64
-                    ),
-                    pad=False,
-                ).T
-
-            # Emedding the feature space (i.e. shingle)
-            E = embedded_space(F, m)
-            # plt.imshow(E.T, interpolation="nearest", aspect="auto"); plt.show()
-
-            # Recurrence matrix
-            R = librosa.segment.recurrence_matrix(
-                E.T,
-                k=k * int(F.shape[0]),
-                width=1,  # zeros from the diagonal
-                metric="euclidean",
-                sym=True,
-            ).astype(np.float32)
-
-            # Circular shift
-            L = circular_shift(R)
-            # plt.imshow(L, interpolation="nearest", cmap=plt.get_cmap("binary"))
-            # plt.show()
-
-            # Obtain structural features by filtering the lag matrix
-            SF = gaussian_filter(L.T, M=M, axis=1)
-            SF = gaussian_filter(L.T, M=1, axis=0)
-            # plt.imshow(SF.T, interpolation="nearest", aspect="auto")
-            # plt.show()
-
-            # Compute the novelty curve
-            nc = compute_nc(SF)
-
-            # Find peaks in the novelty curve
-            est_bounds = pick_peaks(nc, L=Mp, offset_denom=od)
-
-            # Re-align embedded space
-            est_bounds = np.asarray(est_bounds) + int(np.ceil(m / 2.0))
-
-            if self.framesync:
-                est_bounds = np.asarray(est_bounds // red, dtype=np.int64)
-                F = F_copy
-        else:
-            est_bounds = []
-
-        # Add first and last frames
-        est_idxs = np.concatenate(([0], est_bounds, [F.shape[0] - 1]))
-        est_idxs = np.unique(est_idxs)
-
-        assert est_idxs[0] == 0 and est_idxs[-1] == F.shape[0] - 1
+        # Closest frames of the selected features
+        est_idxs = np.abs(frame_times[None, :] - times[bounds, None]).argmin(axis=1)
+        est_idxs = np.unique(np.concatenate(([0], est_idxs, [n_frames - 1])))
 
         # Empty labels
         est_labels = np.ones(len(est_idxs) - 1) * -1
 
         # Post process estimations
-        est_idxs, est_labels = self._postprocess(est_idxs, est_labels)
-
-        # plt.figure(1)
-        # plt.plot(nc);
-        # [plt.axvline(p, color="m", ymin=.6) for p in est_bounds]
-        # [plt.axvline(b, color="b", ymax=.6, ymin=.3) for b in brian_bounds]
-        # [plt.axvline(b, color="g", ymax=.3) for b in ann_bounds]
-        # plt.show()
-
-        return est_idxs, est_labels
+        return self._postprocess(est_idxs, est_labels)
