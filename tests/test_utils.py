@@ -38,6 +38,28 @@ def test_synchronize_labels():
         new_bound_idxs, old_bound_idxs, labels, N
     )
     assert len(new_labels) == len(new_bound_idxs) - 1
+    assert set(new_labels) <= set(labels)
+
+
+def test_synchronize_labels_majority():
+    """Each new segment gets the label of most of its frames, instead of the
+    median of the labels (which could be a label that doesn't exist)."""
+    old_bound_idxs = [0, 5, 10]
+    labels = [0, 2]
+    N = 11
+    # Frames 0-4 are 0, and 5-10 are 2 (the last frame is in the last segment)
+    npt.assert_array_equal(
+        msaf.utils.synchronize_labels([0, 10], old_bound_idxs, labels, N), [2]
+    )
+    npt.assert_array_equal(
+        msaf.utils.synchronize_labels([0, 3, 10], old_bound_idxs, labels, N),
+        [0, 2],
+    )
+    # Labels that aren't numbers
+    npt.assert_array_equal(
+        msaf.utils.synchronize_labels([0, 3, 10], old_bound_idxs, ["A", "B"], N),
+        ["A", "B"],
+    )
 
 
 def test_get_num_frames():
