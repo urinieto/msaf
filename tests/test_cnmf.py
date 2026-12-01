@@ -6,6 +6,7 @@ import numpy.testing as npt
 import pytest
 
 from msaf.algorithms.cnmf import Segmenter, config
+from msaf.algorithms.cnmf.segmenter import get_norm_type
 from msaf.input_output import FileStruct
 
 
@@ -25,3 +26,20 @@ def test_short_track(in_bound_idxs):
     expected = [0, n - 1] if in_bound_idxs is None else in_bound_idxs
     npt.assert_array_equal(est_idxs, expected)
     assert len(est_labels) == len(est_idxs) - 1
+
+
+@pytest.mark.parametrize(
+    "norm_feats,feature,expected",
+    [
+        ("auto", "pcp", "log"),
+        ("auto", "tonnetz", "log"),
+        ("auto", "mfcc", np.inf),
+        ("auto", "cqt", np.inf),
+        # Given explicitly
+        ("min_max", "pcp", "min_max"),
+        (np.inf, "pcp", np.inf),
+        (None, "pcp", None),
+    ],
+)
+def test_get_norm_type(norm_feats, feature, expected):
+    assert get_norm_type(norm_feats, feature) == expected
