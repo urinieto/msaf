@@ -290,3 +290,65 @@ def test_process_dataset():
     est_times, est_labels = res[0]
     assert est_times[0] == 0
     assert len(est_times) == len(est_labels) + 1
+
+
+@mark.parametrize(
+    "est_idxs, est_labels, first_idx, exp_idxs, exp_labels",
+    [
+        # The frames before the first beat become a segment, with a new label
+        ([0, 4, 9], [3, 5], 1, [0, 1, 4, 9], [6, 3, 5]),
+        # Boundary algorithms without labels
+        ([0, 4, 9], [-1, -1], 1, [0, 1, 4, 9], [0, -1, -1]),
+        # Already a segment
+        ([0, 1, 4, 9], [3, 4, 5], 1, [0, 1, 4, 9], [3, 4, 5]),
+        # Not beat-synchronous features
+        ([0, 4, 9], [3, 5], 0, [0, 4, 9], [3, 5]),
+        # Too short
+        ([0, 1], [3], 1, [0, 1], [3]),
+    ],
+)
+def test_add_first_beat_boundary(est_idxs, est_labels, first_idx, exp_idxs, exp_labels):
+    idxs, labels = msaf.run.add_first_beat_boundary(est_idxs, est_labels, first_idx)
+    npt.assert_array_equal(idxs, exp_idxs)
+    npt.assert_array_equal(labels, exp_labels)
+
+
+def test_labels_to_reference_first_beat():
+    """The reference segments before the first beat get new labels."""
+    # Beat-synchronous frames: the first one starts at 0, before the first beat
+    frame_times = np.array([0.0, 0.5, 1.0, 1.5, 2.0, 2.5])
+    ref_times = np.array([0.0, 0.3, 1.0, 2.0, 3.0])
+    est_idxs = np.unique(
+        np.concatenate(([0], msaf.io.align_times(ref_times, frame_times), [5]))
+    )
+    npt.assert_array_equal(est_idxs, [0, 1, 2, 4, 5])
+    est_labels = np.array([10, 11, 12, 13])
+    ref_est_labels = msaf.run.labels_to_reference(
+        ref_times, frame_times, est_idxs, est_labels, first_idx=1
+    )
+    npt.assert_array_equal(ref_est_labels, [14, 11, 12, 13])
+
+
+def test_run_flat_beatsync_times():
+    """With beat-synchronous features, the boundaries are at the start of
+    their frames, and the first beat is a boundary."""
+    file_struct = msaf.io.FileStruct(long_audio_file)
+    file_struct.features_file = msaf.config.features_tmp_file
+    config = msaf.io.get_configuration("pcp", False, False, "foote", None)
+    config["hier"] = False
+    config["features"] = Features.select_features("pcp", file_struct, False, False)
+    bounds_module = msaf.run.get_boundaries_module("foote")
+    frame_times = config["features"].frame_times
+    est_times, _ = msaf.run.run_flat(
+        file_struct, bounds_module, None, frame_times, config, 0
+    )
+    assert frame_times[0] == 0
+    assert est_times[0] == 0 and est_times[1] == frame_times[1]
+    assert np.all(np.isin(est_times[1:-1], frame_times))
+
+    # Same boundaries as the segmenter, at the start of their frames
+    S = bounds_module.Segmenter(file_struct, in_labels=[], **config)
+    est_idxs, _ = S.processFlat()
+    npt.assert_array_equal(
+        est_times[1:-1], np.union1d(frame_times[1], frame_times[est_idxs[1:-1]])
+    )

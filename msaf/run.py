@@ -11,6 +11,7 @@ import msaf
 import msaf.algorithms as algorithms
 from msaf import input_output as io
 from msaf import plotting, utils
+from msaf.base import FeatureTypes
 from msaf.exceptions import NoAudioFileError, NoHierBoundaryError
 from msaf.features import Features
 
@@ -101,10 +102,14 @@ def run_hierarchical(
     # level in the hierarchy
     est_times = []
     cleaned_est_labels = []
+    first_idx = first_beat_idx(config["features"])
     for level in range(len(est_idxs)):
+        level_idxs, level_labels = add_first_beat_boundary(
+            est_idxs[level], est_labels[level], first_idx
+        )
         est_level_times, est_level_labels = utils.process_segmentation_level(
-            est_idxs[level],
-            est_labels[level],
+            level_idxs,
+            level_labels,
             features.shape[0],
             frame_times,
             config["features"].dur,
@@ -116,7 +121,49 @@ def run_hierarchical(
     return est_times, est_labels
 
 
-def labels_to_reference(ref_times, frame_times, est_idxs, est_labels):
+def first_beat_idx(features):
+    """Index of the first frame of the features that starts at a beat.
+
+    The first beat-synchronous frame covers the audio before the first beat,
+    which is usually a silence that the references annotate as a segment of
+    its own, so the second one is the first that starts at a beat. It is 0
+    for the other types of features.
+    """
+    beatsync_types = (FeatureTypes.est_beatsync, FeatureTypes.ann_beatsync)
+    if features.feat_type in beatsync_types and len(features.frame_times) > 1:
+        return 1
+    return 0
+
+
+def add_first_beat_boundary(est_idxs, est_labels, first_idx):
+    """Makes the frames before the first beat (see `first_beat_idx`) a
+    segment of their own, with a new label, if they aren't already.
+
+    Parameters
+    ----------
+    est_idxs: np.array(K)
+        Estimated boundaries in frame indices, starting at 0.
+    est_labels: np.array(K-1)
+        Estimated labels.
+    first_idx: int
+        Index of the first frame that starts at a beat.
+
+    Returns
+    -------
+    est_idxs: np.array
+        Estimated boundaries, including `first_idx`.
+    est_labels: np.array
+        Estimated labels, with the new label of the first segment.
+    """
+    est_idxs, est_labels = np.asarray(est_idxs), np.asarray(est_labels)
+    if first_idx == 0 or first_idx in est_idxs or est_idxs[-1] <= first_idx:
+        return est_idxs, est_labels
+    est_idxs = np.insert(est_idxs, 1, first_idx)
+    est_labels = np.insert(est_labels, 0, np.max(est_labels) + 1)
+    return est_idxs, est_labels
+
+
+def labels_to_reference(ref_times, frame_times, est_idxs, est_labels, first_idx=0):
     """Assigns the labels estimated on frame-aligned boundaries to the
     segments of the reference boundaries.
 
@@ -131,18 +178,21 @@ def labels_to_reference(ref_times, frame_times, est_idxs, est_labels):
         in frame indices, starting at 0.
     est_labels: np.array(K-1)
         Labels estimated for the segments between `est_idxs`.
+    first_idx: int
+        Index of the first frame that starts at a beat (see `first_beat_idx`).
 
     Returns
     -------
     ref_est_labels: np.array(M-1)
         Estimated label for each reference segment, which is the label of the
-        aligned segment where it starts. Segments that don't contain any frame
-        (e.g., a short silence before the first beat) get a new label each,
-        since the label algorithm couldn't see them.
+        aligned segment where it starts. Segments that don't contain the start
+        of any frame, or only that of the frames before the first beat (e.g.,
+        a short silence before the first beat), get a new label each, since
+        the label algorithm couldn't see them.
     """
     est_labels = np.asarray(est_labels)
     # Same alignment as io.align_times, but keeping one index per boundary
-    bound_idxs = np.searchsorted(frame_times, ref_times)
+    bound_idxs = np.maximum(np.searchsorted(frame_times, ref_times), first_idx)
     seg_idxs = np.searchsorted(est_idxs, bound_idxs[:-1], side="right") - 1
     ref_est_labels = est_labels[np.clip(seg_idxs, 0, len(est_labels) - 1)]
     empty = bound_idxs[:-1] == bound_idxs[1:]
@@ -212,7 +262,11 @@ def run_flat(
                 )
                 est_labels = S.processFlat()[1]
             return ref_times, labels_to_reference(
-                ref_times, frame_times, est_idxs, est_labels
+                ref_times,
+                frame_times,
+                est_idxs,
+                est_labels,
+                first_beat_idx(config["features"]),
             )
 
         # Label segments
@@ -226,6 +280,9 @@ def run_flat(
                 est_labels = S.processFlat()[1]
 
     # Make sure the first and last boundaries are included
+    est_idxs, est_labels = add_first_beat_boundary(
+        est_idxs, est_labels, first_beat_idx(config["features"])
+    )
     est_times, est_labels = utils.process_segmentation_level(
         est_idxs, est_labels, features.shape[0], frame_times, config["features"].dur
     )
