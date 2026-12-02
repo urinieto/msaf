@@ -82,10 +82,38 @@ def embed_beats(A_rep, A_loc, config):
     return evecs
 
 
-def cluster(evecs, Cnorm, k, in_bound_idxs=None):
+def num_types(dur, seg_dur, max_k):
+    """Number of segment types of a track of `dur` seconds: one more for each
+    `seg_dur` seconds, between 2 and `max_k`. Longer tracks tend to have more
+    segments, which a fixed number of types misses."""
+    return int(np.clip(np.round(1 + dur / seg_dur), 2, max_k))
+
+
+def merge_short_segments(seg_ids, min_len):
+    """Relabels the segments (runs of the same label) shorter than `min_len`
+    frames with the label of their longest neighbor, shortest first."""
+    seg_ids = np.array(seg_ids)
+    while True:
+        starts = np.flatnonzero(np.diff(seg_ids, prepend=np.nan) != 0)
+        lens = np.diff(np.append(starts, len(seg_ids)))
+        if len(starts) < 2 or lens.min() >= min_len:
+            return seg_ids
+        i = np.argmin(lens)
+        if i == 0:
+            j = 1
+        elif i == len(starts) - 1:
+            j = i - 1
+        else:
+            j = i - 1 if lens[i - 1] >= lens[i + 1] else i + 1
+        seg_ids[starts[i] : starts[i] + lens[i]] = seg_ids[starts[j]]
+
+
+def cluster(evecs, Cnorm, k, in_bound_idxs=None, min_seg=0):
     X = evecs[:, :k] / (Cnorm[:, k - 1 : k] + 1e-5)
     KM = sklearn.cluster.KMeans(n_clusters=k, n_init=50, max_iter=500)
     seg_ids = KM.fit_predict(X)
+    if in_bound_idxs is None:
+        seg_ids = merge_short_segments(seg_ids, min_seg)
 
     ###############################################################
     # Locate segment boundaries from the label sequence
@@ -150,7 +178,7 @@ def reindex(hierarchy):
     return new_hier
 
 
-def do_segmentation(C, M, config, in_bound_idxs=None):
+def do_segmentation(C, M, config, in_bound_idxs=None, dur=None):
     embedding = embed_beats(C, M, config)
     Cnorm = np.cumsum(embedding**2, axis=1) ** 0.5
 
@@ -163,8 +191,12 @@ def do_segmentation(C, M, config, in_bound_idxs=None):
             est_labels.append(np.asarray(est_label, dtype=np.int64))
 
     else:
+        k = config["scluster_k"]
+        if k is None:
+            k = num_types(dur, config["scluster_k_dur"], config["scluster_max_k"])
+            k = min(k, len(embedding))
         est_idxs, est_labels = cluster(
-            embedding, Cnorm, config["scluster_k"], in_bound_idxs
+            embedding, Cnorm, k, in_bound_idxs, config["scluster_min_seg"]
         )
         est_labels = np.asarray(est_labels, dtype=np.int64)
 

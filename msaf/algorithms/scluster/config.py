@@ -3,7 +3,15 @@
 # Spectral Clustering Params
 config = {
     "num_layers": 10,  # How many hierarchical layers to compute (only for the hierarchical case)
-    "scluster_k": 4,  # How many unique labels to have (only for the flat case)
+    # How many unique labels to have (only for the flat case). If None, it
+    # depends on the duration of the track: 1 + duration / scluster_k_dur
+    # (seconds), between 2 and scluster_max_k
+    "scluster_k": None,
+    "scluster_k_dur": 50,
+    "scluster_max_k": 8,
+    # Segments shorter than this number of frames are merged with a neighbor
+    # (only for the flat case, without given boundaries)
+    "scluster_min_seg": 8,
     "evec_smooth": 9,
     "rec_smooth": 9,
     "rec_width": 9,
