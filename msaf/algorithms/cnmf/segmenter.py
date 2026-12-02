@@ -163,6 +163,14 @@ def get_segmentation(
     return bound_idxs, labels
 
 
+def get_norm_type(norm_feats, feature):
+    """Normalization of the features (see `norm_feats` in the config), where
+    "auto" is the one that works best for the given type of features."""
+    if norm_feats != "auto":
+        return norm_feats
+    return "log" if feature in ("pcp", "tonnetz") else np.inf
+
+
 class Segmenter(SegmenterInterface):
     """This script identifies the structure of a given track using a modified
     version of the C-NMF method described here:
@@ -195,7 +203,8 @@ class Segmenter(SegmenterInterface):
         F = self._preprocess()
 
         # Normalize
-        F = U.normalize(F, norm_type=self.config["norm_feats"])
+        norm_type = get_norm_type(self.config["norm_feats"], self.feature_str)
+        F = U.normalize(F, norm_type=norm_type)
 
         if F.shape[0] >= self.config["h"]:
             # Median filter

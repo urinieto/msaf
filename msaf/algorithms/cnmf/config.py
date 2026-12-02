@@ -1,7 +1,5 @@
 """Configuration for the C-NMF algorithm."""
 
-import numpy as np
-
 config = {
     "h": 20,
     "R": 16,
@@ -9,8 +7,9 @@ config = {
     "R_labels": 16,
     "rank_labels": 4,
     "niters": 500,
-    "norm_feats": np.inf  # min_max, log, np.inf,
-    # -np.inf, float >= 0, None
+    # "min_max", "log", np.inf, -np.inf, float >= 0, None, or "auto": "log" for
+    # the pitch class features (pcp and tonnetz), and np.inf for the rest
+    "norm_feats": "auto",
 }
 
 algo_id = "cnmf"
