@@ -6,7 +6,7 @@ import numpy as np
 config = {
     "dirichlet": False,
     "xmeans": False,
-    "k": 4,
+    "k": 6,  # Number of unique labels
     "2dfmc_offset": 4,  # Number of frames to ignore in the beginning and end of each segment
     "label_norm_feats": np.inf,  # "min_max", "log", np.inf,
     # -np.inf, float >= 0, None
