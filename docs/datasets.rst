@@ -26,7 +26,7 @@ The MSAF datasets should have the following directory structure::
 
 These default directories can be changed in the MSAF config parameters (see :ref:`config`).
 
-The references are stored using the JAMS format. Check out the official `JAMS repo <https://github.com/marl/jams/>`_ and the `original publication <http://marl.smusic.nyu.edu/papers/humphrey_jams_ismir2014.pdf>`_.
+The references are stored using the JAMS format. Check out the official `JAMS repo <https://github.com/marl/jams/>`_ and the `original publication <https://archives.ismir.net/ismir2014/paper/000355.pdf>`_.
 
 
 

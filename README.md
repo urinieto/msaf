@@ -58,4 +58,4 @@ Nieto, O., Bello, J. P., Systematic Exploration Of Computational Music Structure
 
 ## Credits ##
 
-Created by [Oriol Nieto](http://marl.smusic.nyu.edu/nieto/) (<oriol@nyu.edu>).
+Created by [Oriol Nieto](https://urinieto.com).

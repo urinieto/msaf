@@ -182,8 +182,8 @@ class Segmenter(SegmenterInterface):
 
     The modified version can be found in Oriol Nieto's `PhD Thesis`_.
 
-    .. _PDF: http://marl.smusic.nyu.edu/nieto/publications/Nieto-ICASSP13.pdf
-    .. _PhD Thesis: http://marl.smusic.nyu.edu/nieto/publications/Nieto-Dissertation.pdf
+    .. _PDF: https://ccrma.stanford.edu/~urinieto/MARL/publications/Nieto-ICASSP13.pdf
+    .. _PhD Thesis: https://ccrma.stanford.edu/~urinieto/MARL/publications/Nieto-Dissertation.pdf
     """
 
     def processFlat(self):

@@ -174,7 +174,7 @@ class Segmenter(SegmenterInterface):
     Coefficients. Proc. of the 39th IEEE International Conference on Acoustics,
     Speech, and Signal Processing (ICASSP). Florence, Italy, 2014 (`PDF`_).
 
-    .. _PDF: http://marl.smusic.nyu.edu/nieto/publications/NietoBello-ICASSP14.pdf
+    .. _PDF: https://ccrma.stanford.edu/~urinieto/MARL/publications/NietoBello-ICASSP14.pdf
     """
 
     def processFlat(self):
