@@ -20,6 +20,34 @@ From the root folder, type:
 
 (Note: you may need to create and activate a Python virtual environment with `python -m venv .venv` and `source .venv/bin/activate` first, depending on your system configuration).
 
+## Benchmark ##
+
+These are the results of the algorithms with their default parameters and the `pcp` features, on four of the [MSAF datasets](https://github.com/urinieto/msaf-data). The seconds are the mean time per track to run each algorithm with a single thread, without computing the features (10 to 25 seconds per track, but only the first time, since MSAF stores them). See the [documentation](https://msaf.readthedocs.io/en/latest/benchmark.html) for more metrics, details, and how to run the benchmark.
+
+Boundaries (F-measure of the hit rate at 3 seconds):
+
+| Algorithm | BeatlesTUT | SPAM  | Isophonics | SALAMI | Seconds |
+|-----------|------------|-------|------------|--------|---------|
+| sf        | 0.680      | 0.454 | 0.645      | 0.536  | 1.31    |
+| foote     | 0.571      | 0.443 | 0.581      | 0.528  | 0.21    |
+| olda      | 0.598      | 0.477 | 0.604      | 0.542  | 1.24    |
+| scluster  | 0.608      | 0.469 | 0.586      | 0.497  | 0.80    |
+| cnmf      | 0.544      | 0.425 | 0.535      | 0.463  | 1.64    |
+| cc        | 0.594      | 0.466 | 0.593      | 0.516  | 0.32    |
+| siplca    | 0.549      | 0.428 | 0.538      | 0.473  | 0.66    |
+| vmo       | 0.437      | 0.371 | 0.452      | 0.401  | 0.58    |
+
+Labels of the annotated boundaries (F-measure of the normalized conditional entropy scores):
+
+| Algorithm | BeatlesTUT | SPAM  | Isophonics | SALAMI | Seconds |
+|-----------|------------|-------|------------|--------|---------|
+| fmc2d     | 0.875      | 0.808 | 0.882      | 0.776  | 0.26    |
+| scluster  | 0.782      | 0.741 | 0.765      | 0.709  | 0.82    |
+| cnmf      | 0.801      | 0.714 | 0.788      | 0.716  | 0.90    |
+| cc        | 0.847      | 0.761 | 0.826      | 0.744  | 0.33    |
+| siplca    | 0.821      | 0.752 | 0.806      | 0.727  | 0.69    |
+| vmo       | 0.794      | 0.853 | 0.836      | 0.771  | 0.60    |
+
 ## Demonstration Notebook ##
 
 You can follow a thorough example on this titanic [Jupyter Notebook](https://github.com/urinieto/msaf/blob/main/examples/Run%20MSAF.ipynb).

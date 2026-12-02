@@ -32,6 +32,7 @@ Main documentation
     algorithms
     eval
     datasets
+    benchmark
 
 Reference
 ---------
