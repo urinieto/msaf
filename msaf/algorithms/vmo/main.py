@@ -5,6 +5,7 @@ import scipy.ndimage
 import sklearn
 import vmo
 import vmo.analysis as van
+from vmo.analysis.segmentation import normalized_graph_laplacian
 
 
 def vmo_routine(feature):
@@ -81,7 +82,10 @@ def cluster(evecs, Cnorm, k, in_bound_idxs=None):
 def scluster_segment(feature, config, in_bound_idxs=None):
     v_oracle = vmo_routine(feature)
     connectivity_mat = connectivity_from_vmo(v_oracle, config)
-    embedding = eigen_decomposition(connectivity_mat, k=config["hier_num_layers"])
+    # The segments are given by the eigenvectors of the smallest eigenvalues of
+    # the Laplacian, as in vmo (not of the connectivity matrix itself)
+    laplacian = normalized_graph_laplacian(connectivity_mat)
+    embedding = eigen_decomposition(laplacian, k=config["hier_num_layers"])
 
     Cnorm = np.cumsum(embedding**2, axis=1) ** 0.5
 
