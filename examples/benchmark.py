@@ -1,0 +1,235 @@
+#!/usr/bin/env python
+"""Benchmarks the accuracy and speed of the MSAF algorithms.
+
+This script runs the algorithms on one or more MSAF datasets with their default
+parameters, evaluates them, measures how long they take per track, and prints
+the tables in the README and the documentation (see the Benchmark section).
+
+Example:
+
+    python benchmark.py ~/datasets/BeatlesTUT ~/datasets/SALAMI --out results.csv
+
+Use ``--from-csv results.csv`` to print the tables of a previous run again, and
+``--format rst`` to print them for the documentation.
+
+The time per track only includes the algorithms: the features of the datasets
+are computed (and stored) once, before running them. Use ``--feature-tracks``
+to also measure the time to compute the features.
+
+Each track runs in a single thread, so the times don't depend on the number of
+cores. cnmf, cc and siplca aren't deterministic, but each track uses the same
+random seed, so the results of a run can be reproduced.
+"""
+import os
+
+# One thread per track, so that the times don't depend on the number of cores
+for _var in [
+    "OMP_NUM_THREADS",
+    "OPENBLAS_NUM_THREADS",
+    "MKL_NUM_THREADS",
+    "VECLIB_MAXIMUM_THREADS",
+    "NUMEXPR_NUM_THREADS",
+]:
+    os.environ.setdefault(_var, "1")
+
+import argparse
+import tempfile
+import time
+
+import numpy as np
+import pandas as pd
+from joblib import Parallel, delayed
+
+import msaf
+from msaf import input_output as io
+from msaf.base import Features
+
+ALGORITHMS = [
+    "sf",
+    "foote",
+    "olda",
+    "scluster",
+    "cnmf",
+    "cc",
+    "siplca",
+    "vmo",
+    "gt:fmc2d",
+    "gt:scluster",
+    "gt:cnmf",
+    "gt:cc",
+    "gt:siplca",
+    "gt:vmo",
+]
+METRICS = {
+    "boundaries": {"HitRate_3F": "F@3", "HitRate_0.5F": "F@0.5"},
+    "labels": {"Sf": "Sf", "PWF": "PWF"},
+}
+
+
+def parse_algorithm(algorithm):
+    """Splits an algorithm ("bounds" or "bounds:labels") into its two ids."""
+    bounds, _, labels = algorithm.partition(":")
+    return bounds, labels or None
+
+
+def get_task(algorithm):
+    """Boundaries, or labels with the annotated boundaries ("gt:labels")."""
+    bounds, _ = parse_algorithm(algorithm)
+    return "labels" if bounds == "gt" else "boundaries"
+
+
+def process_track(file_struct, bounds, labels, config, seed=123):
+    """Runs the algorithms on a track and returns how long they took."""
+    np.random.seed(seed)
+    start = time.perf_counter()
+    msaf.run.process_track(file_struct, bounds, labels, dict(config))
+    return time.perf_counter() - start
+
+
+def run_algorithm(dataset_dir, algorithm, feature, n_jobs):
+    """Runs, times, and evaluates an algorithm on a dataset."""
+    bounds, labels = parse_algorithm(algorithm)
+    config = io.get_configuration(feature, False, False, bounds, labels)
+    config["features"] = None
+    config["hier"] = False
+    file_structs = io.get_dataset_files(dataset_dir)
+    times = Parallel(n_jobs=n_jobs)(
+        delayed(process_track)(file_struct, bounds, labels, config)
+        for file_struct in file_structs
+    )
+    track_ids = [
+        os.path.splitext(os.path.basename(f.audio_file))[0] for f in file_structs
+    ]
+    with tempfile.TemporaryDirectory() as tmp_dir:
+        # msaf.eval.process reads the results from out_file if it exists
+        results = msaf.eval.process(
+            dataset_dir,
+            boundaries_id=bounds,
+            labels_id=labels,
+            feature=feature,
+            n_jobs=n_jobs,
+            out_file=os.path.join(tmp_dir, "results.csv"),
+        )
+    results["track_id"] = results["track_id"].astype(str)
+    results["time"] = results["track_id"].map(dict(zip(track_ids, times)))
+    return results.assign(
+        dataset=os.path.basename(os.path.normpath(dataset_dir)), algorithm=algorithm
+    )
+
+
+def time_features(dataset_dir, feature, n_tracks):
+    """Seconds per track to compute the features (with the beats) of a dataset."""
+    times = []
+    with tempfile.TemporaryDirectory() as tmp_dir:
+        for i, file_struct in enumerate(io.get_dataset_files(dataset_dir)[:n_tracks]):
+            file_struct.features_file = os.path.join(tmp_dir, f"{i}.json")
+            start = time.perf_counter()
+            # The features are computed the first time they're accessed
+            Features.select_features(feature, file_struct, False, False).features
+            times.append(time.perf_counter() - start)
+    return np.mean(times)
+
+
+def format_table(rows, header, fmt):
+    """Formats a table in Markdown or reStructuredText."""
+    rows = [header] + rows
+    widths = [max(len(row[i]) for row in rows) for i in range(len(header))]
+    cells = [[cell.ljust(width) for cell, width in zip(row, widths)] for row in rows]
+    if fmt == "rst":
+        rule = " ".join("=" * width for width in widths)
+        lines = [" ".join(row).rstrip() for row in cells]
+        return "\n".join([rule, lines[0], rule] + lines[1:] + [rule])
+    rule = "|" + "|".join("-" * (width + 2) for width in widths) + "|"
+    lines = ["| " + " | ".join(row) + " |" for row in cells]
+    return "\n".join([lines[0], rule] + lines[1:])
+
+
+def print_tables(results, fmt="md"):
+    """Prints a table per task and metric, with a column per dataset.
+
+    The table of the first metric of each task also has the mean seconds per
+    track, over all the tracks.
+    """
+    datasets = list(results["dataset"].unique())
+    tracks = results.groupby("dataset", sort=False)["track_id"].nunique()
+    print("Tracks: " + ", ".join(f"{d} {tracks[d]}" for d in datasets))
+    for task, metrics in METRICS.items():
+        task_results = results[results["algorithm"].map(get_task) == task]
+        if task_results.empty:
+            continue
+        means = task_results.groupby(["algorithm", "dataset"]).mean(numeric_only=True)
+        times = task_results.groupby("algorithm")["time"].mean()
+        algorithms = list(task_results["algorithm"].unique())
+        for i, (metric, name) in enumerate(metrics.items()):
+            rows = []
+            for algorithm in algorithms:
+                row = [parse_algorithm(algorithm)[1] if task == "labels" else algorithm]
+                row += [
+                    f"{means.loc[(algorithm, d), metric]:.3f}"
+                    if (algorithm, d) in means.index
+                    else ""
+                    for d in datasets
+                ]
+                if i == 0:
+                    row.append(f"{times[algorithm]:.2f}")
+                rows.append(row)
+            header = ["Algorithm"] + datasets + (["Seconds"] if i == 0 else [])
+            print(f"\n{task.capitalize()}, {name}:\n")
+            print(format_table(rows, header, fmt))
+
+
+def main():
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    parser.add_argument("datasets", nargs="*", help="MSAF dataset folders")
+    parser.add_argument(
+        "-a",
+        "--algorithms",
+        nargs="+",
+        default=ALGORITHMS,
+        help="Algorithms to run, as boundaries or gt:labels (e.g., sf, gt:fmc2d)",
+    )
+    parser.add_argument("-f", "--feature", default="pcp", help="Feature to use")
+    parser.add_argument("-j", "--n-jobs", type=int, default=4, help="Parallel jobs")
+    parser.add_argument("-o", "--out", help="CSV file to save the per-track results")
+    parser.add_argument(
+        "--from-csv", help="Print the tables of a previous run (from --out)"
+    )
+    parser.add_argument(
+        "--format", choices=["md", "rst"], default="md", help="Format of the tables"
+    )
+    parser.add_argument(
+        "--feature-tracks",
+        type=int,
+        default=0,
+        help="Also time the features on this number of tracks of each dataset",
+    )
+    args = parser.parse_args()
+
+    if args.from_csv:
+        results = pd.read_csv(args.from_csv, dtype={"track_id": str})
+        results = results[results["algorithm"].isin(args.algorithms)]
+    else:
+        if not args.datasets:
+            parser.error("give the dataset folders, or --from-csv")
+        all_results = []
+        for dataset_dir in args.datasets:
+            for algorithm in args.algorithms:
+                start = time.time()
+                all_results.append(
+                    run_algorithm(dataset_dir, algorithm, args.feature, args.n_jobs)
+                )
+                print(f"{dataset_dir}, {algorithm}: {time.time() - start:.0f} s")
+                if args.out:
+                    pd.concat(all_results).to_csv(args.out, index=False)
+        results = pd.concat(all_results)
+    print_tables(results, args.format)
+
+    for dataset_dir in args.datasets if args.feature_tracks else []:
+        seconds = time_features(dataset_dir, args.feature, args.feature_tracks)
+        print(f"\nFeatures of {dataset_dir}: {seconds:.2f} s per track")
+
+
+if __name__ == "__main__":
+    main()
