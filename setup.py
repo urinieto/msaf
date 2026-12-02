@@ -13,7 +13,6 @@ setup(
     version=version.version,
     description="Python module to discover the structure of music files",
     author="Oriol Nieto",
-    author_email="oriol@nyu.edu",
     url="https://github.com/urinieto/msaf",
     download_url="https://github.com/urinieto/msaf/releases",
     packages=find_packages(),
