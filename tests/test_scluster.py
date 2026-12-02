@@ -1,9 +1,16 @@
 import numpy as np
 import numpy.testing as npt
+import pytest
 import scipy.ndimage
 
 from msaf.algorithms.scluster import config
-from msaf.algorithms.scluster.main2 import compute_laplacian, spectral_decomposition
+from msaf.algorithms.scluster.main2 import (
+    compute_laplacian,
+    do_segmentation,
+    merge_short_segments,
+    num_types,
+    spectral_decomposition,
+)
 
 
 def _synthetic_features(n=400, d=12, seed=0):
@@ -57,12 +64,55 @@ def test_recurrence_neighbors(monkeypatch):
 def test_short_track():
     """Tracks of a few seconds have too few frames for the default width of
     the recurrence matrix."""
-    from msaf.algorithms.scluster.main2 import do_segmentation
-
     n = 11  # Just above msaf.config.minimum_frames
     rng = np.random.default_rng(0)
     C, M = rng.random((12, n)), rng.random((14, n))
-    idxs, labels, _ = do_segmentation(C, M, dict(config, hier=False))
+    idxs, labels, _ = do_segmentation(C, M, dict(config, hier=False), dur=5.0)
     assert idxs[0] == 0 and idxs[-1] == n - 1
     idxs, labels, _ = do_segmentation(C, M, dict(config, hier=True))
     assert all(level[0] == 0 and level[-1] == n - 1 for level in idxs)
+
+
+@pytest.mark.parametrize(
+    "dur,expected", [(5, 2), (90, 3), (150, 4), (210, 5), (340, 8), (3600, 8)]
+)
+def test_num_types(dur, expected):
+    """Longer tracks have more segment types, up to a maximum."""
+    assert (
+        num_types(dur, config["scluster_k_dur"], config["scluster_max_k"]) == expected
+    )
+
+
+@pytest.mark.parametrize(
+    "seg_ids,min_len,expected",
+    [
+        # A short segment takes the label of its longest neighbor
+        ([0, 0, 0, 1, 0, 0, 0, 2, 2, 2], 2, [0, 0, 0, 0, 0, 0, 0, 2, 2, 2]),
+        ([0, 0, 0, 0, 1, 2, 2], 2, [0, 0, 0, 0, 0, 2, 2]),
+        # At the start and at the end
+        ([1, 0, 0, 0], 2, [0, 0, 0, 0]),
+        ([0, 0, 0, 1], 2, [0, 0, 0, 0]),
+        # Nothing to merge
+        ([0, 0, 1, 1], 2, [0, 0, 1, 1]),
+        ([0, 1, 0, 1], 1, [0, 1, 0, 1]),
+        # Shorter than the minimum, but the only segment
+        ([0, 0], 8, [0, 0]),
+    ],
+)
+def test_merge_short_segments(seg_ids, min_len, expected):
+    original = list(seg_ids)
+    np.testing.assert_array_equal(merge_short_segments(seg_ids, min_len), expected)
+    assert seg_ids == original  # Not in place
+
+
+def test_min_seg_only_without_bounds():
+    """The given boundaries are kept, even with short segments."""
+    rng = np.random.default_rng(0)
+    C, M = rng.random((12, 60)), rng.random((14, 60))
+    cfg = dict(config, hier=False, scluster_k=4)
+    idxs, _, _ = do_segmentation(C, M, cfg)
+    assert np.all(np.diff(idxs[:-1]) >= config["scluster_min_seg"])
+    bounds = np.array([0, 3, 20, 22, 40])
+    idxs, labels, _ = do_segmentation(C, M, cfg, in_bound_idxs=bounds)
+    np.testing.assert_array_equal(idxs[:-1], bounds)
+    assert len(labels) == len(bounds)

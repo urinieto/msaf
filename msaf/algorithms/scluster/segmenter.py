@@ -56,7 +56,11 @@ class Segmenter(SegmenterInterface):
         # (tranpsosed, because he's that kind of person)
         # TODO: self.in_bound_idxs
         est_idxs, est_labels, F = main2.do_segmentation(
-            pcp_obj.features.T, mfcc_obj.features.T, self.config, self.in_bound_idxs
+            pcp_obj.features.T,
+            mfcc_obj.features.T,
+            self.config,
+            self.in_bound_idxs,
+            dur=pcp_obj.dur,
         )
 
         return est_idxs, est_labels, F
