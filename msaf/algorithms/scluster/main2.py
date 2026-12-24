@@ -49,7 +49,12 @@ def compute_laplacian(A_rep, A_loc, config):
     deg_path = np.sum(R_path, axis=1)
     deg_rec = np.sum(Rf, axis=1)
 
-    mu = deg_path.dot(deg_path + deg_rec) / np.sum((deg_path + deg_rec) ** 2)
+    if deg_rec.any():
+        mu = deg_path.dot(deg_path + deg_rec) / np.sum((deg_path + deg_rec) ** 2)
+    else:
+        # The filter removed all the repetitions. The equation would give all
+        # the weight to this empty graph, so only use the path instead.
+        mu = 0
 
     A = mu * Rf + (1 - mu) * R_path
 

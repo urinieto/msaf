@@ -1,3 +1,4 @@
+import librosa
 import numpy as np
 import numpy.testing as npt
 import pytest
@@ -116,3 +117,20 @@ def test_min_seg_only_without_bounds():
     idxs, labels, _ = do_segmentation(C, M, cfg, in_bound_idxs=bounds)
     np.testing.assert_array_equal(idxs[:-1], bounds)
     assert len(labels) == len(bounds)
+
+
+def test_laplacian_without_repetitions(monkeypatch):
+    """If the filter removes all the repetitions, the graph only has the path,
+    instead of being empty (or having NaNs)."""
+    rng = np.random.RandomState(0)
+    A_rep, A_loc = rng.rand(12, 60), rng.rand(14, 60)
+    monkeypatch.setattr(
+        librosa.segment,
+        "recurrence_matrix",
+        lambda data, **kwargs: np.zeros((data.shape[1], data.shape[1])),
+    )
+    L = compute_laplacian(A_rep, A_loc, config)
+    assert np.all(np.isfinite(L))
+    # All the consecutive frames are linked, and nothing else
+    assert np.all(np.diag(L, k=1) < 0)
+    assert np.count_nonzero(np.triu(L, k=2)) == 0
