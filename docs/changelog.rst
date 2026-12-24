@@ -6,6 +6,8 @@ v1.0.0 (unreleased)
 
 * The features aren't saved by default. To save them, use the new `cache_dir` option of `msaf.process`, or set it in the config. Previous versions saved them in the `features` directory of the dataset, or in `.features_msaf_tmp.json`: to keep using the ones of a dataset, set its `features` directory as the `cache_dir`
 * Barwise features, with `barwise=True`: a row for each bar. The downbeats are estimated with Beat This! (`pip install "msaf[downbeats]"`), or read from the annotations (#175)
+* `cbm` uses the barwise features by default, which are the ones it was designed for, and is much more accurate with them. It needs Beat This! or annotated downbeats, unless `barwise=False`
+* `msaf.process` accepts audio that is already loaded: `msaf.process(audio, sr=sr)` (#66)
 * Removed the `features_tmp_file` and `dataset.features_dir` config options
 * `scluster` and `olda` no longer load the audio and estimate its beats several times
 * Fixed the beat-synchronous `log_mel` features, which were synchronized to the beats twice

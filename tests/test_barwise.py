@@ -125,7 +125,7 @@ def test_est_barwise_cache(song, tmp_path, estimator, monkeypatch):
 def test_estimator_not_installed(song, monkeypatch):
     msaf.downbeats._get_model.cache_clear()
     monkeypatch.setitem(sys.modules, "beat_this.inference", None)
-    with pytest.raises(DownbeatEstimatorNotFound, match="beat_this"):
+    with pytest.raises(DownbeatEstimatorNotFound, match="Beat This!"):
         PCP(FileStruct(song), FeatureTypes.est_barwise).features
 
 
@@ -167,6 +167,56 @@ def test_barwise_configuration():
     config = msaf.io.get_configuration("pcp", False, False, "foote", None)
     assert "barwise" not in config
     assert config["M_gaussian"] == 66
+
+
+def test_cbm_default(song, cache, estimator):
+    """cbm uses the barwise features unless other ones are selected."""
+
+    def is_barwise(bounds_id, framesync=False, **kwargs):
+        config = msaf.io.get_configuration(
+            "pcp", False, framesync, bounds_id, None, **kwargs
+        )
+        return config.get("barwise", False)
+
+    for bounds_id in msaf.io.get_all_boundary_algorithms() + ["gt"]:
+        assert is_barwise(bounds_id) == (bounds_id == "cbm")
+    assert not is_barwise("cbm", barwise=False)
+    assert not is_barwise("cbm", framesync=True)
+    assert not is_barwise("cbm", multibeat=True)
+
+    params = dict(boundaries_id="cbm", labels_id="fmc2d", cache_dir=cache)
+    default = msaf.process(song, **params)
+    barwise = msaf.process(song, barwise=True, **params)
+    np.testing.assert_array_equal(default[0], barwise[0])
+    np.testing.assert_array_equal(default[1], barwise[1])
+    assert np.all(np.isin(default[0][1:-1], DOWNBEATS))
+    # The evaluation finds the default estimations, and the ones of the beats
+    msaf.process(song, barwise=False, **params)
+    beats = msaf.io.read_estimations(
+        FileStruct(song).est_file,
+        **msaf.io.get_configuration("pcp", False, False, "cbm", "fmc2d", barwise=False),
+        boundaries_id="cbm",
+        labels_id="fmc2d",
+        hier=False,
+    )
+    assert len(beats[0]) > 0
+
+
+def test_cbm_config(song, cache, estimator):
+    """The type of features is read from the config, if there's one."""
+    config = msaf.io.get_configuration("pcp", False, False, "cbm", None)
+    params = dict(boundaries_id="cbm", labels_id=None, cache_dir=cache)
+    times, _ = msaf.process(song, config=config, **params)
+    np.testing.assert_array_equal(times, msaf.process(song, **params)[0])
+
+
+def test_cbm_without_estimator(song, monkeypatch):
+    msaf.downbeats._get_model.cache_clear()
+    monkeypatch.setitem(sys.modules, "beat_this.inference", None)
+    with pytest.raises(DownbeatEstimatorNotFound, match="barwise=False"):
+        msaf.process(song, boundaries_id="cbm")
+    times, _ = msaf.process(song, boundaries_id="cbm", barwise=False)
+    assert len(times) > 2
 
 
 def test_barwise_keys_exist():

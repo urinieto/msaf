@@ -344,7 +344,7 @@ def process(
     n_jobs=4,
     annotator_id=0,
     config=None,
-    barwise=False,
+    barwise=None,
 ):
     """Main process to evaluate algorithms' results.
 
@@ -381,7 +381,8 @@ def process(
         Dictionary containing custom configuration parameters for the
         algorithms.  If None, the default parameters are used.
     barwise : bool
-        Whether to use barwise features or not.
+        Whether to use barwise features or not. If `None`, they're only used
+        with the boundary algorithms designed for them (`cbm`).
 
     Returns
     -------

@@ -36,7 +36,10 @@ Barwise Features
 By default, the features are synchronized to the beats: there is a row for each beat.
 With ``barwise=True``, there is a row for each bar instead::
 
-    msaf.process(audio_file, boundaries_id="cbm", barwise=True)
+    msaf.process(audio_file, boundaries_id="foote", barwise=True)
+
+``cbm`` was designed for these features, so it's the only algorithm that uses them by default.
+To run it on the beats, use ``barwise=False``.
 
 Each row contains the features of 16 evenly spaced subdivisions of the bar (see ``frames_per_bar`` in :ref:`config`), as in `Marmoret et al. 2023 <https://doi.org/10.5334/tismir.167>`_.
 The boundaries are always at the start of a bar.

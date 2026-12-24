@@ -73,6 +73,13 @@ When experimenting with multiple algorithms, set a directory to save them, so th
 
     boundaries, labels = msaf.process(audio_file, cache_dir="my_features")
 
+If the audio is already loaded, it can be used instead of the file, with its sampling rate::
+
+    audio, sr = librosa.load("my_song.mp3", sr=None)
+    boundaries, labels = msaf.process(audio, sr=sr)
+
+In this case, nothing is saved, and the references can't be used.
+
 In step 3, we store the results in a file using the standard `MIREX format <http://www.music-ir.org/mirex/wiki/2016:Structural_Segmentation#Output_File_Format_.28Structural_Segmentation.29>`_
 by calling the following function with a specific output file path::
 

@@ -296,7 +296,8 @@ class Features(metaclass=MetaFeatures):
                 if downbeats is None:
                     raise FeatureTypeNotFound(
                         "Feature type %s is not valid because no annotated "
-                        "downbeats were found" % self.feat_type
+                        "downbeats were found. Use barwise=False for the "
+                        "features of each beat instead." % self.feat_type
                     )
                 self._ann_downbeats_times = downbeats
             else:
@@ -767,17 +768,10 @@ class Features(metaclass=MetaFeatures):
 
     def _load_audio(self):
         """Reads the actual audio waveform."""
-        # Check existence explicitly: librosa >= 1.0 no longer falls back to
-        # audioread, so a missing file raises a soundfile error instead of
-        # FileNotFoundError.
-        audio_file = self.file_struct.audio_file
-        if not os.path.isfile(audio_file):
-            raise FileNotFoundError(f"Audio file not found: {audio_file}")
-        audio, _ = self.file_struct.remember(
-            ("audio", audio_file, self.sr),
-            lambda: librosa.load(audio_file, sr=self.sr),
+        return self.file_struct.remember(
+            ("audio", self.file_struct.audio_file, self.sr),
+            lambda: self.file_struct.load_audio(self.sr),
         )
-        return audio
 
     def _compute_all_features(self):
         """Computes all the features (beatsync, framesync) from the audio."""

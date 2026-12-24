@@ -21,9 +21,10 @@ def _get_model(model):
         from beat_this.inference import Audio2Beats
     except ImportError as error:
         raise DownbeatEstimatorNotFound(
-            "Estimating the downbeats needs Beat This! "
-            "(https://github.com/CPJKU/beat_this). Please install it, or use "
-            "annotated beats (annot_beats=True)."
+            "The barwise features (the default ones of cbm) need Beat This! to "
+            'estimate the downbeats. Please install it (pip install "msaf[downbeats]"), '
+            "use annotated beats (annot_beats=True), or use the features of "
+            "each beat instead (barwise=False)."
         ) from error
     device = "cuda" if torch.cuda.is_available() else "cpu"
     return Audio2Beats(checkpoint_path=model, device=device, dbn=False)

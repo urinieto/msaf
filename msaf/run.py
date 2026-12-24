@@ -3,7 +3,6 @@ import logging
 import os
 from copy import copy, deepcopy
 
-import librosa
 import numpy as np
 
 import msaf
@@ -418,15 +417,20 @@ def process(
     out_sr=22050,
     multibeat=False,
     cache_dir=None,
-    barwise=False,
+    barwise=None,
+    sr=None,
 ):
     """Main process to segment a file or a collection of files.
 
     Parameters
     ----------
-    in_path: str
+    in_path: str or np.array
         Input path. If a directory, MSAF will function in collection mode.
         If audio file, MSAF will be in single file mode.
+        It can also be an audio signal that is already loaded (e.g., with
+        `librosa.load`), with its sampling rate in `sr`. In this case, the
+        features and the estimations aren't saved, and the references can't be
+        used.
     annot_beats: bool
         Whether to use annotated beats or not.
     feature: str
@@ -467,7 +471,10 @@ def process(
         Whether to use barwise features: one row per bar, made of the features
         of `msaf.config.frames_per_bar` subdivisions of it. The downbeats are
         estimated with Beat This!, which must be installed, or read from the
-        references if `annot_beats` is `True`.
+        references if `annot_beats` is `True`. If `None`, they're only used
+        with the boundary algorithms designed for them (`cbm`).
+    sr : int
+        Sampling rate of the audio signal, only if `in_path` isn't a path.
 
     Returns
     -------
@@ -476,6 +483,16 @@ def process(
         boundary times and estimated labels.
         If labels_id is None, est_labels will be a list of -1.
     """
+    is_audio = isinstance(in_path, np.ndarray)
+    if is_audio and sr is None:
+        raise ValueError("The sampling rate (sr) of the audio is needed")
+    if not is_audio and sr is not None:
+        raise ValueError(
+            "sr is the sampling rate of an audio signal, but in_path isn't one"
+        )
+    if is_audio and boundaries_id == "gt":
+        raise ValueError("The reference boundaries need the path of an audio file")
+
     # Seed random to reproduce results
     np.random.seed(123)
 
@@ -491,14 +508,19 @@ def process(
             barwise=barwise,
         )
         config["features"] = None
+    if barwise is None:
+        barwise = config.get("barwise", False)
 
     # Save multi-segment (hierarchical) configuration
     config["hier"] = hier
-    if not os.path.exists(in_path):
+    if not is_audio and not os.path.exists(in_path):
         raise NoAudioFileError("File or directory does not exists, %s" % in_path)
-    if os.path.isfile(in_path):
+    if is_audio or os.path.isfile(in_path):
         # Single file mode
-        file_struct = msaf.io.FileStruct(in_path, cache_dir)
+        if is_audio:
+            file_struct = io.AudioStruct(in_path, sr)
+        else:
+            file_struct = io.FileStruct(in_path, cache_dir)
 
         # Get features
         config["features"] = Features.select_features(
@@ -517,7 +539,7 @@ def process(
 
         if sonify_bounds:
             logging.info("Sonifying boundaries in %s..." % out_bounds)
-            audio_hq, sr = librosa.load(in_path, sr=out_sr)
+            audio_hq = file_struct.load_audio(out_sr)
             utils.sonify_clicks(audio_hq, est_times, out_bounds, out_sr)
 
         if plot:
@@ -532,10 +554,11 @@ def process(
 
         # TODO: Only save if needed
         # Save estimations
-        msaf.utils.ensure_dir(os.path.dirname(file_struct.est_file))
-        io.save_estimations(
-            file_struct, est_times, est_labels, boundaries_id, labels_id, **config
-        )
+        if not is_audio:
+            msaf.utils.ensure_dir(os.path.dirname(file_struct.est_file))
+            io.save_estimations(
+                file_struct, est_times, est_labels, boundaries_id, labels_id, **config
+            )
 
         return est_times, est_labels
     else:
