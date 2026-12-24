@@ -14,7 +14,6 @@ import os
 import sys
 import importlib.util
 
-import sphinx
 
 # If extensions (or modules to document with autodoc) are in another directory,
 # add these directories to sys.path here. If the directory is relative to the
@@ -24,10 +23,7 @@ sys.path.insert(0, os.path.abspath("../"))
 # -- General configuration -----------------------------------------------------
 
 # If your documentation needs a minimal Sphinx version, state it here.
-if sphinx.__version__ < "1.4":
-    raise RuntimeError("Sphinx 1.4 or newer is required")
-
-needs_sphinx = "1.4"
+needs_sphinx = "7.0"
 
 # Add any Sphinx extension module names here, as strings. They can be extensions
 # coming with Sphinx (named 'sphinx.ext.*') or your custom ones.
@@ -81,7 +77,7 @@ np.set_printoptions(precision=3, linewidth=64, edgeitems=2, threshold=200)
 # ------------------------------------------------------------------------------
 plot_pre_code = """
 import matplotlib.style
-matplotlib.style.use('seaborn-muted')
+matplotlib.style.use('seaborn-v0_8-muted')
 import numpy as np
 import msaf
 np.random.seed(123)
@@ -119,13 +115,11 @@ if not use_matplotlib_plot_directive:
 numpydoc_show_class_members = False
 
 intersphinx_mapping = {
-    "python": ("http://docs.python.org/2", None),
-    "numpy": ("http://docs.scipy.org/doc/numpy/", None),
-    "np": ("http://docs.scipy.org/doc/numpy/", None),
-    "scipy": ("http://docs.scipy.org/doc/scipy/reference/", None),
-    "matplotlib": ("http://matplotlib.sourceforge.net/", None),
-    "sklearn": ("http://scikit-learn.org/stable/", None),
-    "resampy": ("http://resampy.readthedocs.io/en/latest/", None),
+    "python": ("https://docs.python.org/3", None),
+    "numpy": ("https://numpy.org/doc/stable/", None),
+    "scipy": ("https://docs.scipy.org/doc/scipy/", None),
+    "matplotlib": ("https://matplotlib.org/stable/", None),
+    "sklearn": ("https://scikit-learn.org/stable/", None),
 }
 
 # Add any paths that contain templates here, relative to this directory.
@@ -142,7 +136,7 @@ master_doc = "index"
 
 # General information about the project.
 project = "msaf"
-copyright = "2015-2018, msaf development team"
+copyright = "2015-2026, msaf development team"
 
 # The version info for the project you're documenting, acts as replacement for
 # |version| and |release|, also used in various other places throughout the
@@ -197,31 +191,9 @@ pygments_style = "sphinx"
 # -- RTD cruft ---
 
 
-from unittest.mock import MagicMock
-
-
-class Mock(MagicMock):
-    @classmethod
-    def __getattr__(cls, x):
-        if x == "_mock_methods":
-            return x._mock_methods
-        else:
-            return Mock()
-
-
 # -- Options for HTML output -------------------------------------------------
 
-
-on_rtd = os.environ.get("READTHEDOCS", None) == "True"
-if on_rtd:
-    html_theme = "default"
-    MOCK_MODULES = ["argparse", "numpy", "scipy", "freetype", "matplotlib"]
-    sys.modules.update((mod_name, Mock()) for mod_name in MOCK_MODULES)
-else:
-    import sphinx_rtd_theme
-
-    html_theme = "sphinx_rtd_theme"
-    html_theme_path = [sphinx_rtd_theme.get_html_theme_path()]
+html_theme = "sphinx_rtd_theme"
 # The theme to use for HTML and HTML Help pages.  See the documentation for
 # a list of builtin themes.
 # import sphinx_bootstrap_theme
@@ -258,7 +230,7 @@ else:
 # Add any paths that contain custom static files (such as style sheets) here,
 # relative to this directory. They are copied after the builtin static files,
 # so a file named "default.css" will overwrite the builtin "default.css".
-html_static_path = ["_static"]
+html_static_path = []
 
 # If not '', a 'Last updated on:' timestamp is inserted at every page bottom,
 # using the given strftime format.

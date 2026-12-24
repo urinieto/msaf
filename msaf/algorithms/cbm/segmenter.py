@@ -18,6 +18,22 @@ import msaf.algorithms.cbm.CBM_algorithm as CBM  # Importing the file instead of
 
 
 class Segmenter(SegmenterInterface):
+    """Correlation Block-Matching (CBM) boundary algorithm.
+
+    It finds the segmentation that maximizes, with dynamic programming, how
+    homogeneous the segments are in the self-similarity matrix, with a penalty
+    that depends on their size. It was designed for barwise features.
+
+    It only finds boundaries, and was published in:
+
+    Marmoret, A., Cohen, J. E., & Bimbot, F. (2023). Barwise Music Structure
+    Analysis with the Correlation Block-Matching Segmentation Algorithm.
+    Transactions of the International Society for Music Information Retrieval,
+    6(1), 167-185 (`DOI`_).
+
+    .. _DOI: https://doi.org/10.5334/tismir.167
+    """
+
     def processFlat(self):
         """Main process.
         Returns

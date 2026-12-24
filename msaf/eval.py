@@ -60,8 +60,8 @@ def compute_results(
         higher).
         The default parameter (0.58) is the one proposed in (Nieto et al. 2014)
 
-    Return
-    ------
+    Returns
+    -------
     results : dict
         Contains the results of all the evaluations for the given file.
         Keys are the following:
@@ -184,8 +184,8 @@ def compute_gt_results(
     """Computes the results by using the ground truth dataset identified by the
     annotator parameter.
 
-    Return
-    ------
+    Returns
+    -------
     results : dict
         Dictionary of the results (see function compute_results).
     """
@@ -380,8 +380,8 @@ def process(
         Dictionary containing custom configuration parameters for the
         algorithms.  If None, the default parameters are used.
 
-    Return
-    ------
+    Returns
+    -------
     results : pd.DataFrame
         DataFrame containing the evaluations for each file.
     """
