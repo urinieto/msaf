@@ -9,6 +9,7 @@ import re
 from collections import defaultdict
 
 import jams
+import librosa
 import numpy as np
 
 import msaf
@@ -82,6 +83,27 @@ class FileStruct:
             self._memory[key] = compute()
         return self._memory[key]
 
+    def load_audio(self, sr):
+        """Loads the audio file.
+
+        Parameters
+        ----------
+        sr: int
+            The desired sampling rate.
+
+        Returns
+        -------
+        audio: np.array
+            The mono audio signal.
+        """
+        # Check existence explicitly: librosa >= 1.0 no longer falls back to
+        # audioread, so a missing file raises a soundfile error instead of
+        # FileNotFoundError.
+        if not os.path.isfile(self.audio_file):
+            raise FileNotFoundError(f"Audio file not found: {self.audio_file}")
+        audio, _ = librosa.load(self.audio_file, sr=sr)
+        return audio
+
     def _get_base_file(self, ext):
         """Gets the name of the audio file with another extension."""
         audio_file_ext = "." + self.audio_file.split(".")[-1]
@@ -104,6 +126,42 @@ class FileStruct:
                 self.ref_file,
             )
         )
+
+
+class AudioStruct(FileStruct):
+    """Replaces `FileStruct` when the audio is already loaded: there are no
+    files, so the features and the estimations aren't saved, and there are no
+    references."""
+
+    def __init__(self, audio, sr):
+        """Creates the structure given the audio signal.
+
+        Parameters
+        ----------
+        audio: np.array
+            Audio signal, as returned by `librosa.load`: floating point, with
+            shape `(n_samples,)`, or `(n_channels, n_samples)`.
+        sr: int
+            Sampling rate of the audio signal.
+        """
+        librosa.util.valid_audio(audio)
+        if audio.ndim > 1 and audio.shape[0] > audio.shape[-1]:
+            raise ValueError(
+                "The shape of the audio must be (n_channels, n_samples), but "
+                "it's %s. Please transpose it." % (audio.shape,)
+            )
+        self.audio = librosa.to_mono(audio)
+        self.sr = sr
+        self.ds_path = self.audio_file = self.est_file = self.ref_file = ""
+        self.features_file = None
+        self.clear_memory()
+
+    def load_audio(self, sr):
+        """Returns the audio with the desired sampling rate."""
+        return librosa.resample(self.audio, orig_sr=self.sr, target_sr=sr)
+
+    def __repr__(self):
+        return f"AudioStruct(audio=<{len(self.audio)} samples>, sr={self.sr})"
 
 
 def read_estimations(est_file, boundaries_id, labels_id=None, **params):
