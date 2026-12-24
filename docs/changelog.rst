@@ -1,6 +1,11 @@
 Changes
 =======
 
+v1.0.0 (unreleased)
+-------------------
+
+* Fixed a crash when processing several tracks in parallel right after installing MSAF, if the features of the first one were already saved
+
 v0.3.0
 ------
 
