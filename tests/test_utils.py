@@ -1,5 +1,7 @@
 import copy
 import os
+import subprocess
+import sys
 
 import librosa
 import numpy as np
@@ -159,3 +161,24 @@ def test_parallel_map():
 
     assert msaf.utils.parallel_map(_pid, [], 1) == []
     assert [v for _, v in msaf.utils.parallel_map(_pid, [3], 0, n_jobs=2)] == [3]
+
+
+def test_librosa_is_compiled_before_the_workers(tmp_path):
+    """The functions are compiled even if the first item doesn't use them
+    (e.g., because its features are saved)."""
+    code = """
+import os
+import subprocess
+import sys
+from msaf.utils import parallel_map
+
+def n_compiled(_):
+    files = [f for _, _, fs in os.walk(os.environ["NUMBA_CACHE_DIR"]) for f in fs]
+    return sum(f.startswith("beat.") and f.endswith(".nbi") for f in files)
+
+print(parallel_map(n_compiled, [0, 1], n_jobs=2)[0])
+"""
+    env = dict(os.environ, NUMBA_CACHE_DIR=str(tmp_path))
+    env["PYTHONPATH"] = os.path.dirname(os.path.dirname(msaf.__file__))
+    output = subprocess.check_output([sys.executable, "-c", code], env=env, text=True)
+    assert int(output) > 0
