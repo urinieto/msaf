@@ -34,25 +34,60 @@ RESERVED_CONFIG_KEYS = {
 
 
 class FileStruct:
-    def __init__(self, audio_file):
-        """Creates the entire file structure given the audio file."""
+    def __init__(self, audio_file, cache_dir=None):
+        """Creates the entire file structure given the audio file.
+
+        Parameters
+        ----------
+        audio_file: str
+            Path to the audio file.
+        cache_dir: str
+            Directory where the features are saved and read from. If `None`,
+            `msaf.config.cache_dir` is used. If it's empty (as it is by
+            default in the config), the features aren't saved.
+        """
         self.ds_path = os.path.dirname(os.path.dirname(audio_file))
         self.audio_file = audio_file
         self.est_file = self._get_dataset_file(
             ds_config.estimations_dir, ds_config.estimations_ext
         )
-        self.features_file = self._get_dataset_file(
-            ds_config.features_dir, ds_config.features_ext
-        )
+        if cache_dir is None:
+            cache_dir = msaf.config.cache_dir
+        self.features_file = None
+        if cache_dir:
+            self.features_file = os.path.join(
+                os.path.expanduser(cache_dir),
+                self._get_base_file(ds_config.features_ext),
+            )
         self.ref_file = self._get_dataset_file(
             ds_config.references_dir, ds_config.references_ext
         )
+        self.clear_memory()
+
+    def clear_memory(self):
+        """Forgets the audio, beats, and features kept in memory.
+
+        They're kept so that different features of the same file (e.g., the
+        ones that an algorithm needs besides the selected ones) don't have to
+        load the audio, separate it, and estimate its beats again.
+        """
+        self._memory = {}
+
+    def remember(self, key, compute):
+        """Returns the value of the given key if it's in memory. Otherwise, it
+        computes it by calling `compute`, and keeps it."""
+        if key not in self._memory:
+            self._memory[key] = compute()
+        return self._memory[key]
+
+    def _get_base_file(self, ext):
+        """Gets the name of the audio file with another extension."""
+        audio_file_ext = "." + self.audio_file.split(".")[-1]
+        return os.path.basename(self.audio_file).replace(audio_file_ext, ext)
 
     def _get_dataset_file(self, dir, ext):
         """Gets the desired dataset file."""
-        audio_file_ext = "." + self.audio_file.split(".")[-1]
-        base_file = os.path.basename(self.audio_file).replace(audio_file_ext, ext)
-        return os.path.join(self.ds_path, dir, base_file)
+        return os.path.join(self.ds_path, dir, self._get_base_file(ext))
 
     def __repr__(self):
         """Prints the file structure."""
@@ -282,10 +317,13 @@ def save_estimations(file_struct, times, labels, boundaries_id, labels_id, **par
         Dictionary with additional parameters for both algorithms.
     """
     # Remove features if they exist
-    params.pop("features", None)
+    features = params.pop("features", None)
 
     # Get duration
-    dur = get_duration(file_struct.features_file)
+    if features is not None and features.dur is not None:
+        dur = features.dur
+    else:
+        dur = get_duration(file_struct.features_file)
 
     # Convert to intervals and sanity check
     if "numpy" in str(type(times)):
@@ -440,22 +478,34 @@ def _get_algorithm_config(algo_id):
     return algo_config
 
 
-def get_dataset_files(in_path):
-    """Gets the files of the given dataset."""
+def get_dataset_files(in_path, cache_dir=None):
+    """Gets the files of the given dataset.
+
+    Parameters
+    ----------
+    in_path: str
+        Path to the dataset.
+    cache_dir: str
+        Directory where the features are saved (see `FileStruct`).
+
+    Returns
+    -------
+    file_structs: list
+        List of `FileStruct`, sorted by the name of the audio file.
+    """
     # Get audio files
     audio_files = []
     for ext in ds_config.audio_exts:
         audio_files += glob.glob(os.path.join(in_path, ds_config.audio_dir, "*" + ext))
 
     # Make sure directories exist
-    utils.ensure_dir(os.path.join(in_path, ds_config.features_dir))
     utils.ensure_dir(os.path.join(in_path, ds_config.estimations_dir))
     utils.ensure_dir(os.path.join(in_path, ds_config.references_dir))
 
     # Get the file structs
     file_structs = []
     for audio_file in audio_files:
-        file_structs.append(FileStruct(audio_file))
+        file_structs.append(FileStruct(audio_file, cache_dir))
 
     # Sort by audio file name
     file_structs = sorted(file_structs, key=lambda file_struct: file_struct.audio_file)

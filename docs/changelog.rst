@@ -1,6 +1,14 @@
 Changes
 =======
 
+v1.0.0 (unreleased)
+-------------------
+
+* The features aren't saved by default. To save them, use the new `cache_dir` option of `msaf.process`, or set it in the config. Previous versions saved them in the `features` directory of the dataset, or in `.features_msaf_tmp.json`: to keep using the ones of a dataset, set its `features` directory as the `cache_dir`
+* Removed the `features_tmp_file` and `dataset.features_dir` config options
+* `scluster` and `olda` no longer load the audio and estimate its beats several times
+* Fixed the beat-synchronous `log_mel` features, which were synchronized to the beats twice
+
 v0.2.0
 ------
 

@@ -1,5 +1,6 @@
 import json
 import os
+import shutil
 import warnings
 from enum import Enum
 
@@ -13,7 +14,7 @@ from pytest import raises
 import msaf
 from msaf.base import FeatureTypes
 from msaf.exceptions import FeatureParamsError, FeatureTypeNotFound, NoAudioFileError
-from msaf.features import CQT, MFCC, PCP, Features, Tempogram, Tonnetz
+from msaf.features import CQT, MFCC, PCP, Features, LogMel, Mel, Tempogram, Tonnetz
 from msaf.input_output import FileStruct
 
 # Global vars
@@ -450,3 +451,137 @@ def test_frame_times_beatsync(tmp_path, audio, feat_type, beats_attr):
         assert len(times) == len(feats) > 0
         assert times[0] == 0
         assert np.allclose(times[1:], beats[beats > 0][: len(times) - 1])
+
+
+@pytest.fixture
+def song(tmp_path):
+    """A copy of a song, in its own dataset."""
+    path = tmp_path / "audio" / "song.mp3"
+    path.parent.mkdir()
+    shutil.copyfile(
+        os.path.join("fixtures", "Sargon_test", "audio", "Mindless_cut.mp3"), path
+    )
+    return str(path)
+
+
+def count_calls(monkeypatch, module, name):
+    """Counts how many times a function is called."""
+    calls = []
+    function = getattr(module, name)
+
+    def wrapper(*args, **kwargs):
+        calls.append(name)
+        return function(*args, **kwargs)
+
+    monkeypatch.setattr(module, name, wrapper)
+    return calls
+
+
+def all_files(path):
+    return sorted(p.name for p in path.rglob("*") if p.is_file())
+
+
+def test_features_are_not_saved_by_default(song, tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    assert FileStruct(song).features_file is None
+    msaf.process(song, boundaries_id="foote")
+    msaf.process(str(tmp_path), boundaries_id="foote", n_jobs=1)
+    assert all_files(tmp_path) == ["song.jams", "song.mp3"]
+    assert not (tmp_path / "features").exists()
+
+
+@pytest.mark.parametrize("collection", [False, True])
+def test_cache_dir(song, tmp_path, monkeypatch, collection):
+    """The features are only computed once, and the results are the same with
+    and without a cache."""
+    loads = count_calls(monkeypatch, librosa, "load")
+    cache = tmp_path / "new" / "cache"
+    params = dict(boundaries_id="scluster", labels_id="scluster", n_jobs=1)
+
+    def run(**kwargs):
+        res = msaf.process(str(tmp_path) if collection else song, **params, **kwargs)
+        return res[0] if collection else res
+
+    times, labels = run()
+    # scluster uses PCP and MFCC, which share the audio
+    assert len(loads) == 1
+    for n_loads in (2, 2):  # Computes them, and then reads them
+        cached_times, cached_labels = run(cache_dir=str(cache))
+        assert len(loads) == n_loads
+        assert np.array_equal(times, cached_times)
+        assert np.array_equal(labels, cached_labels)
+    assert all_files(cache) == ["song.json"]
+
+
+def test_cache_dir_config(song, tmp_path, monkeypatch):
+    monkeypatch.setattr(msaf.config, "cache_dir", str(tmp_path / "cache"))
+    assert FileStruct(song).features_file == str(tmp_path / "cache" / "song.json")
+    # The argument has priority
+    assert FileStruct(song, "other").features_file == os.path.join("other", "song.json")
+    assert FileStruct(song, "").features_file is None
+
+
+def test_cache_of_another_audio(song, tmp_path):
+    """Two audio files with the same name don't share their features."""
+    cache = str(tmp_path / "cache")
+    other = tmp_path / "other" / "song.mp3"
+    other.parent.mkdir()
+    shutil.copyfile(audio_file, other)
+    for path in (song, str(other), song):
+        cached = MFCC(FileStruct(path, cache), FeatureTypes.framesync).features
+        computed = MFCC(FileStruct(path), FeatureTypes.framesync).features
+        assert np.array_equal(cached, computed)
+
+
+def test_broken_cache(song, tmp_path):
+    """Incomplete files are computed again."""
+    fs = FileStruct(song, str(tmp_path))
+    with open(fs.features_file, "w") as f:
+        f.write('{"globals": {"dur"')
+    MFCC(fs, FeatureTypes.framesync).features
+    MFCC(FileStruct(song, str(tmp_path)), FeatureTypes.framesync).read_features()
+
+
+def test_unwritable_cache(song, tmp_path, caplog):
+    """The features are still computed if they can't be saved."""
+    not_a_dir = tmp_path / "file"
+    not_a_dir.write_text("")
+    feats = MFCC(FileStruct(song, str(not_a_dir)), FeatureTypes.framesync).features
+    assert feats.shape[1] == 14
+    assert "Couldn't save the features" in caplog.text
+
+
+def test_features_in_memory(song, monkeypatch):
+    """The features of the same file share the audio and the beats, but not
+    the features with other parameters."""
+    calls = [
+        count_calls(monkeypatch, librosa, "load"),
+        count_calls(monkeypatch, librosa.beat, "beat_track"),
+        count_calls(monkeypatch, librosa.effects, "hpss"),
+        count_calls(monkeypatch, librosa.feature, "mfcc"),
+    ]
+    fs = FileStruct(song)
+    mfcc = MFCC(fs, FeatureTypes.est_beatsync)
+    first = mfcc.features
+    PCP(fs, FeatureTypes.framesync).features
+    assert [len(c) for c in calls] == [1, 1, 1, 1]
+    # Modifying the features doesn't affect the ones in memory
+    mfcc.framesync_features[:] = 0
+    assert np.array_equal(MFCC(fs, FeatureTypes.est_beatsync).features, first)
+    assert len(calls[3]) == 1
+    assert MFCC(fs, FeatureTypes.framesync, n_mfcc=5).features.shape[1] == 5
+    assert [len(c) for c in calls] == [1, 1, 1, 2]
+    fs.clear_memory()
+    MFCC(fs, FeatureTypes.framesync).features
+    assert [len(c) for c in calls] == [2, 2, 2, 3]
+
+
+def test_log_mel_beatsync(song):
+    """The log-Mel features have the same frames as the Mel ones."""
+    fs = FileStruct(song)
+    for feat_type in (FeatureTypes.framesync, FeatureTypes.est_beatsync):
+        mel, log_mel = Mel(fs, feat_type), LogMel(fs, feat_type)
+        assert log_mel.features.shape == mel.features.shape
+    log_mel = LogMel(fs, FeatureTypes.framesync).features
+    mel = Mel(fs, FeatureTypes.framesync).features
+    assert np.allclose(log_mel, librosa.power_to_db(mel))

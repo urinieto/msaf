@@ -81,7 +81,6 @@ def test_run_algorithms():
     framesync = False
     multibeat = False
     file_struct = msaf.io.FileStruct(audio_file)
-    file_struct.features_file = msaf.config.features_tmp_file
 
     # Running all algorithms on a file that is too short
     for bound_id in bound_ids:
@@ -104,7 +103,6 @@ def test_run_algorithms():
 
     # Compute and save features for long audio file
     file_struct = msaf.io.FileStruct(long_audio_file)
-    file_struct.features_file = msaf.config.features_tmp_file
 
     def _test_run_msaf(bound_id, label_id, hier=False):
         print(f"bound_id: {bound_id},\tlabel_id: {label_id}")
@@ -156,7 +154,6 @@ def test_no_gt_flat_bounds():
     annot_beats = False
     framesync = False
     file_struct = msaf.io.FileStruct(audio_file)
-    file_struct.features_file = msaf.config.features_tmp_file
 
     config = {}
     config["features"] = Features.select_features(
@@ -171,7 +168,6 @@ def test_process_track():
     bounds_id = "foote"
     labels_id = None
     file_struct = msaf.io.FileStruct(audio_file)
-    file_struct.features_file = msaf.config.features_tmp_file
     file_struct.est_file = "tmp.json"
 
     config = {}
@@ -333,7 +329,6 @@ def test_run_flat_beatsync_times():
     """With beat-synchronous features, the boundaries are at the start of
     their frames, and the first beat is a boundary."""
     file_struct = msaf.io.FileStruct(long_audio_file)
-    file_struct.features_file = msaf.config.features_tmp_file
     config = msaf.io.get_configuration("pcp", False, False, "foote", None)
     config["hier"] = False
     config["features"] = Features.select_features("pcp", file_struct, False, False)

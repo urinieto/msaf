@@ -131,9 +131,9 @@ import MSAF and print the config variable, as in:
     The number of frames kept per beat when using the multibeat features.
     Must not be larger than the number of frames between two consecutive beats.
 
-.. attribute:: features_tmp_file
+.. attribute:: cache_dir
 
-    String value, default ``'.features_msaf_tmp.json'``
+    String value, default ``''``
 
-    The file name in which temporary feature files will be stored when working in
-    *single file* mode.
+    The directory where the features are saved, so that they're only computed once for each audio file.
+    By default, they aren't saved (see :ref:`features`).

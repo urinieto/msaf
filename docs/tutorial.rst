@@ -68,9 +68,10 @@ It returns the boundary times (in seconds), and a set of labels::
 
     boundaries, labels = msaf.process(audio_file)
 
-This previous step will store the features in a temporary JSON file in the current folder, such that the next time the function ``process``
-is called with the same audio file, the features will be read from the file, thuis speeding up the process.
-This is especially useful when experimenting with multiple algorithms, since the features will only be computed once.
+Most of the time goes to computing the features.
+When experimenting with multiple algorithms, set a directory to save them, so that they're only computed once::
+
+    boundaries, labels = msaf.process(audio_file, cache_dir="my_features")
 
 In step 3, we store the results in a file using the standard `MIREX format <http://www.music-ir.org/mirex/wiki/2016:Structural_Segmentation#Output_File_Format_.28Structural_Segmentation.29>`_
 by calling the following function with a specific output file path::

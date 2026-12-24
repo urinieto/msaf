@@ -107,6 +107,14 @@ if __name__ == "__main__":
         default=False,
     )
 
+    parser.add_argument(
+        "-c",
+        action="store",
+        dest="cache_dir",
+        help="Directory where the features are saved, so that they're only "
+        "computed once (default: they aren't saved)",
+        default=None,
+    )
     args = parser.parse_args()
     start_time = time.time()
 
@@ -133,6 +141,7 @@ if __name__ == "__main__":
         func = msaf.run
         params["sonify_bounds"] = args.sonify_bounds
         params["plot"] = args.plot
+        params["cache_dir"] = args.cache_dir
     res = func.process(args.in_path, **params)
 
     if not args.evaluate:
@@ -145,6 +154,7 @@ if __name__ == "__main__":
             # Evaluate results for collection mode
             params.pop("sonify_bounds", None)
             params.pop("plot", None)
+            params.pop("cache_dir", None)
             params["save"] = args.save
             msaf.eval.process(args.in_path, **params)
 

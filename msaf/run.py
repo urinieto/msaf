@@ -1,7 +1,7 @@
 """This module contains multiple functions in order to run MSAF algorithms."""
 import logging
 import os
-from copy import deepcopy
+from copy import copy, deepcopy
 
 import librosa
 import numpy as np
@@ -366,8 +366,13 @@ def process_track(file_struct, boundaries_id, labels_id, config, annotator_id=0)
     """
     logging.info("Segmenting %s" % file_struct.audio_file)
 
-    # Get features (without modifying the config, which other tracks may share)
+    # Don't modify the config, which other tracks may share, nor keep the audio
+    # and the features of every track of a collection in memory
     config = dict(config)
+    file_struct = copy(file_struct)
+    file_struct.clear_memory()
+
+    # Get features
     config["features"] = Features.select_features(
         config["feature"],
         file_struct,
@@ -406,6 +411,7 @@ def process(
     out_bounds="out_bounds.wav",
     out_sr=22050,
     multibeat=False,
+    cache_dir=None,
 ):
     """Main process to segment a file or a collection of files.
 
@@ -446,6 +452,10 @@ def process(
         Sampling rate for the sonified bounds.
     multibeat : bool
         Whether to use multibeat.
+    cache_dir : str
+        Directory where the features are saved, so that they're only computed
+        once for each audio file. If `None`, `msaf.config.cache_dir` is used,
+        which is empty by default: the features aren't saved.
 
     Returns
     -------
@@ -475,11 +485,7 @@ def process(
         raise NoAudioFileError("File or directory does not exists, %s" % in_path)
     if os.path.isfile(in_path):
         # Single file mode
-        # Get (if they exitst) or compute features
-        file_struct = msaf.io.FileStruct(in_path)
-
-        # Use temporary file in single mode
-        file_struct.features_file = msaf.config.features_tmp_file
+        file_struct = msaf.io.FileStruct(in_path, cache_dir)
 
         # Get features
         config["features"] = Features.select_features(
@@ -516,7 +522,7 @@ def process(
         return est_times, est_labels
     else:
         # Collection mode
-        file_structs = io.get_dataset_files(in_path)
+        file_structs = io.get_dataset_files(in_path, cache_dir)
 
         return utils.parallel_map(
             process_track,

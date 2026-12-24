@@ -19,6 +19,9 @@ Example:
 Use ``--from-csv results.csv`` to compare a previous run again without running
 the algorithms.
 
+The features are only computed once: they're saved in the ``features`` folder of
+each dataset.
+
 Some differences are expected: the 2016 experiments used the ``hpcp`` feature,
 which isn't in MSAF anymore, scluster has been a different implementation since
 2017, and cc and siplca have been reimplemented since. cc, siplca and cnmf
@@ -107,6 +110,7 @@ def run_algorithm(dataset_dir, algorithm, feature, n_jobs):
         labels_id=labels,
         feature=feature,
         n_jobs=n_jobs,
+        cache_dir=os.path.join(dataset_dir, "features"),
     )
     with tempfile.TemporaryDirectory() as tmp_dir:
         # msaf.eval.process reads the results from out_file if it exists
