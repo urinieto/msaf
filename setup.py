@@ -55,5 +55,6 @@ setup(
     extras_require={
         "resample": "scikits.samplerate>=0.3",
         "tests": ["pytest", "pytest-cov"],
+        "docs": ["numpydoc", "sphinx >= 7.0", "sphinx-rtd-theme"],
     },
 )

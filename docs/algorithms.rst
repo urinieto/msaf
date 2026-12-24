@@ -14,6 +14,7 @@ are now included in MSAF as new implementations, based on their papers.
 Boundary Algorithms
 -------------------
 
+.. automodule:: msaf.algorithms.cbm
 .. automodule:: msaf.algorithms.cc
 .. automodule:: msaf.algorithms.foote
 .. automodule:: msaf.algorithms.cnmf
@@ -27,11 +28,16 @@ Label Algorithms
 ----------------
 
 .. automodule:: msaf.algorithms.cc
+    :no-index:
 .. automodule:: msaf.algorithms.fmc2d
 .. automodule:: msaf.algorithms.cnmf
+    :no-index:
 .. automodule:: msaf.algorithms.scluster
+    :no-index:
 .. automodule:: msaf.algorithms.siplca
+    :no-index:
 .. automodule:: msaf.algorithms.vmo
+    :no-index:
 
 Adding A New Algorithm to MSAF
 ------------------------------

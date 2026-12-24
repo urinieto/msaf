@@ -7,23 +7,11 @@ executing the following command::
 
     pip install msaf
 
-or::
+To install the latest version from the source code instead::
 
-    sudo pip install msaf
-
-to install system-wide, or::
-
-    pip install -u msaf
-
-to install just for your own user.
-
-If you've downloaded the archive manually from the `releases
-<https://github.com/urinieto/msaf/releases/>`_ page, you can install using the
-`setuptools` script::
-
-    tar xzf msaf-VERSION.tar.gz
-    cd librosa-VERSION/
-    python setup.py install
+    git clone https://github.com/urinieto/msaf.git
+    cd msaf
+    pip install .
 
 Getting the Datasets
 --------------------
