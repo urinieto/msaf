@@ -131,6 +131,19 @@ import MSAF and print the config variable, as in:
     The number of frames kept per beat when using the multibeat features.
     Must not be larger than the number of frames between two consecutive beats.
 
+.. attribute:: frames_per_bar
+
+    Positive int value, default: 16
+
+    The number of frames kept per bar when using the barwise features.
+
+.. attribute:: downbeat_model
+
+    String value, default ``'small0'``
+
+    The model of `Beat This! <https://github.com/CPJKU/beat_this>`_ that estimates the downbeats for the barwise features.
+    ``'final0'`` is a bit more accurate, but slower.
+
 .. attribute:: cache_dir
 
     String value, default ``''``

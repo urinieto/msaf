@@ -71,6 +71,13 @@ if __name__ == "__main__":
         default=False,
     )
     parser.add_argument(
+        "-bw",
+        action="store_true",
+        dest="barwise",
+        help="Use barwise features (one row per bar)",
+        default=False,
+    )
+    parser.add_argument(
         "-j",
         action="store",
         dest="n_jobs",
@@ -129,6 +136,7 @@ if __name__ == "__main__":
         "feature": args.feature,
         "framesync": args.framesync,
         "multibeat": args.multibeat,
+        "barwise": args.barwise,
         "boundaries_id": args.boundaries_id,
         "labels_id": args.labels_id,
         "n_jobs": args.n_jobs,

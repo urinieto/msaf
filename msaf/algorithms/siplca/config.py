@@ -10,6 +10,11 @@ config = {
     "switch_penalty": 8.0,  # Penalty for changing labels between frames
 }
 
+# Parameters that change with barwise features
+config_barwise = {
+    "win": 8,
+}
+
 algo_id = "siplca"
 is_boundary_type = True
 is_label_type = True

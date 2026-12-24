@@ -52,6 +52,7 @@ class SegmenterInterface:
         annot_beats=False,
         framesync=False,
         multibeat=False,
+        barwise=False,
         features=None,
         **config,
     ):
@@ -70,6 +71,10 @@ class SegmenterInterface:
             Whether to use annotated beats or estimated ones.
         framesync: boolean
             Whether to use frame-synchronous or beat-synchronous features.
+        multibeat: boolean
+            Whether to use multibeat features.
+        barwise: boolean
+            Whether to use barwise features.
         features: dict
             Previously computed features. `None` for reading them.
         config: dict
@@ -82,6 +87,7 @@ class SegmenterInterface:
         self.annot_beats = annot_beats
         self.framesync = framesync
         self.multibeat = multibeat
+        self.barwise = barwise
         self.config = config
         self.features = features
 

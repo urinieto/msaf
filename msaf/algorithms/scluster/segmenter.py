@@ -39,6 +39,7 @@ class Segmenter(SegmenterInterface):
             self.annot_beats,
             self.framesync,
             multibeat=self.multibeat,
+            barwise=self.barwise,
         )
         mfcc_obj = Features.select_features(
             "mfcc",
@@ -46,6 +47,7 @@ class Segmenter(SegmenterInterface):
             self.annot_beats,
             self.framesync,
             multibeat=self.multibeat,
+            barwise=self.barwise,
         )
 
         # Get frame times and make sure they're the same in both features

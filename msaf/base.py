@@ -15,6 +15,7 @@ import librosa
 import numpy as np
 
 import msaf
+from msaf.downbeats import estimate_downbeats
 from msaf.exceptions import (
     FeatureParamsError,
     FeaturesNotFound,
@@ -25,14 +26,18 @@ from msaf.exceptions import (
     FramePerBeatTooHigh,
 )
 
-# Five types of features at the moment:
+# Seven types of features at the moment:
 #   - framesync: Frame-wise synchronous.
 #   - est_beatsync: Beat-synchronous using estimated beats with librosa
 #   - ann_beatsync: Beat-synchronous using annotated beats from ground-truth
 #   - est_multibeat: Beatwise, with `frames_per_beat` frames per estimated beat
 #   - ann_multibeat: Beatwise, with `frames_per_beat` frames per annotated beat
+#   - est_barwise: Barwise, with `frames_per_bar` frames per estimated bar
+#   - ann_barwise: Barwise, with `frames_per_bar` frames per annotated bar
 FeatureTypes = Enum(
-    "FeatureTypes", "framesync est_beatsync ann_beatsync est_multibeat ann_multibeat"
+    "FeatureTypes",
+    "framesync est_beatsync ann_beatsync est_multibeat ann_multibeat "
+    "est_barwise ann_barwise",
 )
 
 # All available features
@@ -88,6 +93,7 @@ class Features(metaclass=MetaFeatures):
         self.hop_length = hop_length
         self.feat_type = feat_type
         self.frames_per_beat = frames_per_beat
+        self.frames_per_bar = msaf.config.frames_per_bar
 
         # The following attributes will be populated, if needed,
         # once the `features` getter is called
@@ -110,6 +116,10 @@ class Features(metaclass=MetaFeatures):
         self._ann_beats_frames = None  # Annotated beats in frames
         self._est_multibeat_times = None  # Estimated multibeat times
         self._ann_multibeat_times = None  # Annotated multibeat times
+        self._est_downbeats_times = None  # Estimated downbeat times
+        self._ann_downbeats_times = None  # Annotated downbeat times
+        self._barwise_features = None  # Barwise features
+        self._barwise_times = None  # Barwise times
 
         # Differentiate global params from subclass attributes.
         # This is a bit hacky... I accept Pull Requests ^_^
@@ -120,6 +130,7 @@ class Features(metaclass=MetaFeatures):
             "hop_length",
             "dur",
             "frames_per_beat",
+            "frames_per_bar",
         ]
 
     def compute_HPSS(self):
@@ -201,6 +212,109 @@ class Features(metaclass=MetaFeatures):
                     times, sr=self.sr, hop_length=self.hop_length
                 )
         return times, frames
+
+    def read_ann_downbeats(self):
+        """Reads the annotated downbeats: the beats with position 1.
+
+        Returns
+        -------
+        times: np.array
+            Times of annotated downbeats in seconds. `None` if they aren't
+            available (some annotations don't have the positions).
+        """
+        if not os.path.isfile(self.file_struct.ref_file):
+            return None
+        jam = msaf.io.load_references(self.file_struct.ref_file)
+        for annotation in jam.search(namespace="beat.*"):
+            times = [obs.time for obs in annotation.data if obs.value == 1]
+            if times:
+                return np.array(times, dtype=float)
+        return None
+
+    def estimate_downbeats(self):
+        """Estimates the downbeats with Beat This!, which must be installed.
+
+        Returns
+        -------
+        times: np.array
+            Times of estimated downbeats in seconds.
+        """
+        model = msaf.config.downbeat_model
+        return self.file_struct.remember(
+            ("downbeats", self.file_struct.audio_file, self.sr, model),
+            lambda: estimate_downbeats(self._load_audio(), self.sr, model),
+        )
+
+    def _compute_barwise_features(self, downbeat_times):
+        """Computes the barwise features: one row per bar, made of the
+        features of `frames_per_bar` evenly spaced subdivisions of the bar.
+
+        As the beat-synchronous features, they span the whole track: the first
+        row contains the audio before the first downbeat, and the last one the
+        audio after the last downbeat.
+
+        Parameters
+        ----------
+        downbeat_times: np.array
+            The times of the downbeats (in seconds).
+
+        Returns
+        -------
+        barwise_feats: np.array(N, frames_per_bar * F)
+            The barwise features.
+        barwise_times: np.array(N)
+            The start time of each row.
+        """
+        n_frames, n_feats = self._framesync_features.shape
+        frames = librosa.time_to_frames(
+            downbeat_times, sr=self.sr, hop_length=self.hop_length
+        )
+        # Keep the downbeats inside the track, in different frames
+        frames, idxs = np.unique(frames, return_index=True)
+        inside = (frames > 0) & (frames < n_frames)
+        times = np.concatenate(([0], np.asarray(downbeat_times)[idxs][inside]))
+        edges = np.concatenate(([0], frames[inside], [n_frames]))
+
+        # Average the frames of each subdivision. Subdivisions shorter than a
+        # frame (in short bars) get the frame where they start.
+        steps = np.arange(self.frames_per_bar + 1)
+        lengths = np.diff(edges)[:, None]
+        bounds = edges[:-1, None] + lengths * steps // self.frames_per_bar
+        starts = bounds[:, :-1].flatten()
+        ends = np.maximum(bounds[:, 1:].flatten(), starts + 1)
+        feats = np.array(
+            [self._framesync_features[s:e].mean(axis=0) for s, e in zip(starts, ends)]
+        )
+        return feats.reshape(len(times), self.frames_per_bar * n_feats), times
+
+    def _get_barwise(self):
+        """Returns the barwise features and their times. They're only computed
+        when they're selected, since they may need to estimate the downbeats."""
+        if self._barwise_features is None:
+            if self.feat_type is FeatureTypes.ann_barwise:
+                downbeats = self.read_ann_downbeats()
+                if downbeats is None:
+                    raise FeatureTypeNotFound(
+                        "Feature type %s is not valid because no annotated "
+                        "downbeats were found" % self.feat_type
+                    )
+                self._ann_downbeats_times = downbeats
+            else:
+                if self._est_downbeats_times is None:
+                    try:
+                        self._est_downbeats_times = self.estimate_downbeats()
+                    except FileNotFoundError:
+                        raise NoAudioFileError(
+                            "The audio file is needed to estimate the downbeats, but "
+                            "couldn't find it in %s" % self.file_struct.audio_file
+                        )
+                    self._save_downbeats()
+                downbeats = self._est_downbeats_times
+            (
+                self._barwise_features,
+                self._barwise_times,
+            ) = self._compute_barwise_features(downbeats)
+        return self._barwise_features, self._barwise_times
 
     def compute_beat_sync_features(self, beat_frames, pad):
         """Make the features beat-synchronous.
@@ -462,6 +576,11 @@ class Features(metaclass=MetaFeatures):
                     feats[self.get_id()]["ann_beatsync"]
                 )
 
+            # Estimated downbeats, if they were needed
+            downbeats = feats.get("est_downbeats")
+            if downbeats and downbeats["model"] == msaf.config.downbeat_model:
+                self._est_downbeats_times = np.array(downbeats["times"], dtype=float)
+
             # Multibeat features are optional (older files don't have them)
             for prefix in ("est", "ann"):
                 feats_key, times_key = (
@@ -577,6 +696,25 @@ class Features(metaclass=MetaFeatures):
                     prefix + "_multibeat"
                 ] = multibeat_feats.tolist()
 
+        self._write_json(out_json)
+
+    def _save_downbeats(self):
+        """Adds the estimated downbeats to the features file, if any."""
+        if self.file_struct.features_file is None:
+            return
+        try:
+            with open(self.file_struct.features_file) as f:
+                out_json = json.load(f)
+            out_json["est_downbeats"] = {
+                "model": msaf.config.downbeat_model,
+                "times": np.asarray(self._est_downbeats_times).tolist(),
+            }
+            self._write_json(out_json)
+        except (OSError, json.JSONDecodeError) as error:
+            logging.warning("Couldn't save the downbeats: %s", error)
+
+    def _write_json(self, out_json):
+        """Writes the features file."""
         # Save it in a temporary file first, so that other processes never read
         # an incomplete one
         out_dir = os.path.dirname(self.file_struct.features_file)
@@ -627,18 +765,23 @@ class Features(metaclass=MetaFeatures):
             hop_length=self.hop_length,
         )
 
-    def _compute_all_features(self):
-        """Computes all the features (beatsync, framesync) from the audio."""
-        # Read actual audio waveform. Check existence explicitly: librosa >= 1.0
-        # no longer falls back to audioread, so a missing file raises a
-        # soundfile error instead of FileNotFoundError.
+    def _load_audio(self):
+        """Reads the actual audio waveform."""
+        # Check existence explicitly: librosa >= 1.0 no longer falls back to
+        # audioread, so a missing file raises a soundfile error instead of
+        # FileNotFoundError.
         audio_file = self.file_struct.audio_file
         if not os.path.isfile(audio_file):
             raise FileNotFoundError(f"Audio file not found: {audio_file}")
-        self._audio, _ = self.file_struct.remember(
+        audio, _ = self.file_struct.remember(
             ("audio", audio_file, self.sr),
             lambda: librosa.load(audio_file, sr=self.sr),
         )
+        return audio
+
+    def _compute_all_features(self):
+        """Computes all the features (beatsync, framesync) from the audio."""
+        self._audio = self._load_audio()
 
         # Get duration of audio file
         self.dur = len(self._audio) / float(self.sr)
@@ -713,6 +856,8 @@ class Features(metaclass=MetaFeatures):
             frame_times = self._est_multibeat_times
         elif self.feat_type is FeatureTypes.ann_multibeat:
             frame_times = self._ann_multibeat_times
+        elif self.feat_type in (FeatureTypes.est_barwise, FeatureTypes.ann_barwise):
+            _, frame_times = self._get_barwise()
         else:
             raise FeatureTypeNotFound("Type of features not valid.")
         return frame_times
@@ -793,6 +938,8 @@ class Features(metaclass=MetaFeatures):
                     "were found" % self.feat_type
                 )
             self._features = self._ann_multibeat_features
+        elif self.feat_type in (FeatureTypes.est_barwise, FeatureTypes.ann_barwise):
+            self._features, _ = self._get_barwise()
         else:
             raise FeatureTypeNotFound("Feature type %s is not valid." % self.feat_type)
 
@@ -800,7 +947,13 @@ class Features(metaclass=MetaFeatures):
 
     @classmethod
     def select_features(
-        cls, features_id, file_struct, annot_beats, framesync, multibeat=False
+        cls,
+        features_id,
+        file_struct,
+        annot_beats,
+        framesync,
+        multibeat=False,
+        barwise=False,
     ):
         """Selects the features from the given parameters.
 
@@ -816,13 +969,25 @@ class Features(metaclass=MetaFeatures):
         framesync: boolean
             Whether to use framesync (`True`) or beatsync (`False`) features
         multibeat: boolean
-            Whether to use multibeat ('True`) or not. Default is `False`
+            Whether to use multibeat (`True`) or not. Default is `False`
+        barwise: boolean
+            Whether to use barwise (`True`) or not. Default is `False`
+
         Returns
         -------
         features: obj
             The actual features object that inherits from `msaf.Features`
         """
-        if not annot_beats and framesync:
+        if barwise:
+            if framesync or multibeat:
+                raise FeatureTypeNotFound(
+                    "barwise can't be combined with framesync or multibeat."
+                )
+            if annot_beats:
+                feat_type = FeatureTypes.ann_barwise
+            else:
+                feat_type = FeatureTypes.est_barwise
+        elif not annot_beats and framesync:
             feat_type = FeatureTypes.framesync
         elif annot_beats and not framesync:
             if multibeat:

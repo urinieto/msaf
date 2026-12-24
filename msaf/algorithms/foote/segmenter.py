@@ -46,11 +46,11 @@ def compute_nc(X, G):
     return nc
 
 
-def pick_peaks(nc, L=16):
+def pick_peaks(nc, L=16, sigma=4):
     """Obtain peaks from a novelty curve using an adaptive threshold."""
     offset = nc.mean() / 20.0
 
-    nc = ndimage.gaussian_filter1d(nc, sigma=4)  # Smooth out nc
+    nc = ndimage.gaussian_filter1d(nc, sigma=sigma)  # Smooth out nc
 
     th = ndimage.median_filter(nc, size=L) + offset
     # th = ndimage.gaussian_filter(nc, sigma=L/2., mode="nearest") + offset
@@ -116,7 +116,9 @@ class Segmenter(SegmenterInterface):
         nc = compute_nc(S, G)
 
         # Find peaks in the novelty curve
-        est_idxs = pick_peaks(nc, L=self.config["L_peaks"])
+        est_idxs = pick_peaks(
+            nc, L=self.config["L_peaks"], sigma=self.config["sigma_peaks"]
+        )
 
         # Add first and last frames
         est_idxs = np.concatenate(([0], est_idxs, [F.shape[0] - 1]))

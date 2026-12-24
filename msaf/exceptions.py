@@ -51,3 +51,7 @@ class ConfigurationError(MSAFError):
 
 class FramePerBeatTooHigh(MSAFError):
     """Frames per beat is higher than the number of frames between two beats"""
+
+
+class DownbeatEstimatorNotFound(MSAFError):
+    """Exception to be raised when the downbeat estimator isn't installed."""

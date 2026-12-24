@@ -276,8 +276,10 @@ class Segmenter(SegmenterInterface):
 
     def _check_features(self):
         """OLDA uses a pre-trained transform with fixed feature dimensions."""
-        if self.multibeat:
-            raise FeatureTypeNotFound("OLDA does not support multibeat features")
+        if self.multibeat or self.barwise:
+            raise FeatureTypeNotFound(
+                "OLDA does not support multibeat or barwise features"
+            )
 
     def processFlat(self):
         """Main process for flat segmentation.

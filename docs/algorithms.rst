@@ -50,6 +50,7 @@ To include a new algorithm in MSAF, the following steps should be performed:
     4. The ``config.py`` should contain the following variables:
 
         * ``config``: variable with the parameters of the algorithm.
+        * ``config_barwise``: optional, parameters that change with the :ref:`barwise features <barwise>`.
           Since the boundary and label algorithms share the same configuration, the parameter names must not exist in any other algorithm that can be combined with this one (e.g., use ``label_norm_feats`` instead of ``norm_feats`` in a label algorithm), nor be one of the names set by MSAF (``feature``, ``framesync``, ``hier``, ...; see ``msaf.input_output.RESERVED_CONFIG_KEYS``).
         * ``algo_id``: string with the algorithm identifier.
         * ``is_boundary_type``: boolean that determines whether the algorithm allows boundary detection.

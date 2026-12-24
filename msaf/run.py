@@ -128,7 +128,12 @@ def first_beat_idx(features):
     its own, so the second one is the first that starts at a beat. It is 0
     for the other types of features.
     """
-    beatsync_types = (FeatureTypes.est_beatsync, FeatureTypes.ann_beatsync)
+    beatsync_types = (
+        FeatureTypes.est_beatsync,
+        FeatureTypes.ann_beatsync,
+        FeatureTypes.est_barwise,
+        FeatureTypes.ann_barwise,
+    )
     if features.feat_type in beatsync_types and len(features.frame_times) > 1:
         return 1
     return 0
@@ -379,6 +384,7 @@ def process_track(file_struct, boundaries_id, labels_id, config, annotator_id=0)
         config["annot_beats"],
         config["framesync"],
         multibeat=config.get("multibeat", False),
+        barwise=config.get("barwise", False),
     )
 
     # Get estimations
@@ -412,6 +418,7 @@ def process(
     out_sr=22050,
     multibeat=False,
     cache_dir=None,
+    barwise=False,
 ):
     """Main process to segment a file or a collection of files.
 
@@ -456,6 +463,11 @@ def process(
         Directory where the features are saved, so that they're only computed
         once for each audio file. If `None`, `msaf.config.cache_dir` is used,
         which is empty by default: the features aren't saved.
+    barwise : bool
+        Whether to use barwise features: one row per bar, made of the features
+        of `msaf.config.frames_per_bar` subdivisions of it. The downbeats are
+        estimated with Beat This!, which must be installed, or read from the
+        references if `annot_beats` is `True`.
 
     Returns
     -------
@@ -476,6 +488,7 @@ def process(
             boundaries_id,
             labels_id,
             multibeat=multibeat,
+            barwise=barwise,
         )
         config["features"] = None
 
@@ -489,7 +502,12 @@ def process(
 
         # Get features
         config["features"] = Features.select_features(
-            feature, file_struct, annot_beats, framesync, multibeat=multibeat
+            feature,
+            file_struct,
+            annot_beats,
+            framesync,
+            multibeat=multibeat,
+            barwise=barwise,
         )
 
         # And run the algorithms

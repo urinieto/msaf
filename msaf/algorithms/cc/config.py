@@ -12,6 +12,12 @@ config = {
     "cc_iter": 20,  # Maximum number of clustering iterations
 }
 
+# Parameters that change with barwise features
+config_barwise = {
+    "hist_win": 5,
+    "min_seg_frames": 4,
+}
+
 algo_id = "cc"
 is_boundary_type = True
 is_label_type = True

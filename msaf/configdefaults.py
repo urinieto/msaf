@@ -38,6 +38,16 @@ AddConfigVar(
     "The number of frames computed per beat on multibeat",
     IntParam(3),
 )
+AddConfigVar(
+    "frames_per_bar",
+    "The number of frames computed per bar on barwise",
+    IntParam(16),
+)
+AddConfigVar(
+    "downbeat_model",
+    "Model of Beat This! to estimate the downbeats",
+    StrParam("small0"),
+)
 
 
 # Files and dirs

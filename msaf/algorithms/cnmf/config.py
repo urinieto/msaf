@@ -12,6 +12,13 @@ config = {
     "norm_feats": "auto",
 }
 
+# Parameters that change with barwise features
+config_barwise = {
+    "h": 5,
+    "R": 4,
+    "R_labels": 4,
+}
+
 algo_id = "cnmf"
 is_boundary_type = True
 is_label_type = True
