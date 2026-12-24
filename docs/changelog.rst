@@ -9,6 +9,7 @@ v1.0.0 (unreleased)
 * `hier=True` with an algorithm that doesn't support it raises an error that says so
 * `cnmf` gives the same results with the same NumPy random seed, like the other algorithms (`msaf.process` sets it when processing a single file)
 * Fixed a crash when processing several tracks in parallel right after installing MSAF, if the features of the first one were already saved
+* NumPy 1.24 or later is needed: the matrix products of NumPy 1.23 are wrong on some recent Intel processors (Xeon 6), and so were the results of the algorithms
 
 v0.3.0
 ------
