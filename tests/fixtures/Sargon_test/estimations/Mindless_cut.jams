@@ -155,6 +155,97 @@
       },
       "time": 0,
       "duration": null
+    },
+    {
+      "annotation_metadata": {
+        "curator": {
+          "name": "",
+          "email": ""
+        },
+        "annotator": {},
+        "version": "0.3.0",
+        "corpus": "",
+        "annotation_tools": "",
+        "annotation_rules": "",
+        "validation": "",
+        "data_source": "MSAF"
+      },
+      "namespace": "segment_open",
+      "data": [
+        {
+          "time": 0.0,
+          "duration": 31.71845804988662,
+          "value": "@",
+          "confidence": null
+        },
+        {
+          "time": 31.71845804988662,
+          "duration": 31.68353741496599,
+          "value": "@",
+          "confidence": null
+        }
+      ],
+      "sandbox": {
+        "boundaries_id": "two_segments",
+        "labels_id": null,
+        "timestamp": "2026/12/24 08:48:54",
+        "annot_beats": false,
+        "feature": "pcp",
+        "framesync": true,
+        "split": 0.5,
+        "hier": false
+      },
+      "time": 0,
+      "duration": null
+    },
+    {
+      "annotation_metadata": {
+        "curator": {
+          "name": "",
+          "email": ""
+        },
+        "annotator": {},
+        "version": "0.3.0",
+        "corpus": "",
+        "annotation_tools": "",
+        "annotation_rules": "",
+        "validation": "",
+        "data_source": "MSAF"
+      },
+      "namespace": "segment_open",
+      "data": [
+        {
+          "time": 0.0,
+          "duration": 31.71845804988662,
+          "value": "B",
+          "confidence": null
+        },
+        {
+          "time": 31.71845804988662,
+          "duration": 31.68353741496599,
+          "value": "A",
+          "confidence": null
+        }
+      ],
+      "sandbox": {
+        "boundaries_id": "two_segments",
+        "labels_id": "fmc2d",
+        "timestamp": "2026/12/24 08:48:57",
+        "annot_beats": false,
+        "feature": "pcp",
+        "framesync": true,
+        "split": 0.5,
+        "dirichlet": false,
+        "xmeans": false,
+        "k": 6,
+        "2dfmc_offset": 4,
+        "label_norm_feats": Infinity,
+        "label_norm_floor": 0.1,
+        "label_norm_min_db": -80,
+        "hier": false
+      },
+      "time": 0,
+      "duration": null
     }
   ],
   "file_metadata": {
