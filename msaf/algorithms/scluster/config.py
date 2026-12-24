@@ -17,6 +17,14 @@ config = {
     "rec_width": 9,
 }
 
+# Parameters that change with barwise features
+config_barwise = {
+    "scluster_min_seg": 3,
+    "evec_smooth": 5,
+    "rec_smooth": 3,
+    "rec_width": 3,
+}
+
 algo_id = "scluster"
 is_boundary_type = True
 is_label_type = True

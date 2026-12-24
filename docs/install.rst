@@ -7,6 +7,11 @@ executing the following command::
 
     pip install msaf
 
+To use the :ref:`barwise features <barwise>` without annotated beats, install MSAF with
+`Beat This! <https://github.com/CPJKU/beat_this>`_, which estimates the downbeats::
+
+    pip install "msaf[downbeats]"
+
 To install the latest version from the source code instead::
 
     git clone https://github.com/urinieto/msaf.git

@@ -9,6 +9,11 @@ config = {
     "max_size": 32,
 }
 
+# Parameters that change with barwise features
+config_barwise = {
+    "bands_number": 15,
+}
+
 algo_id = "cbm"  # Identifier of the algorithm
 is_boundary_type = True  # Whether the algorithm extracts boundaries
 is_label_type = False  # Whether the algorithm labels segments

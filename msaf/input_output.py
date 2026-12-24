@@ -21,9 +21,11 @@ ds_config = msaf.config.dataset
 # Configuration keys set by MSAF, which can't be algorithm parameters
 RESERVED_CONFIG_KEYS = {
     "annot_beats",
+    "barwise",
     "feature",
     "features",
     "file_struct",
+    "frames_per_bar",
     "frames_per_beat",
     "framesync",
     "hier",
@@ -429,7 +431,13 @@ def get_all_label_algorithms():
 
 
 def get_configuration(
-    feature, annot_beats, framesync, boundaries_id, labels_id, multibeat=False
+    feature,
+    annot_beats,
+    framesync,
+    boundaries_id,
+    labels_id,
+    multibeat=False,
+    barwise=False,
 ):
     """Gets the configuration dictionary from the current parameters of the
     algorithms to be evaluated."""
@@ -442,12 +450,16 @@ def get_configuration(
         # (e.g., by older versions of MSAF) still match the configuration
         config["multibeat"] = True
         config["frames_per_beat"] = msaf.config.frames_per_beat
+    if barwise:
+        # Same as with multibeat
+        config["barwise"] = True
+        config["frames_per_bar"] = msaf.config.frames_per_bar
     bound_config = {}
     if boundaries_id != "gt":
-        bound_config = _get_algorithm_config(boundaries_id)
+        bound_config = _get_algorithm_config(boundaries_id, barwise)
         config.update(bound_config)
     if labels_id is not None:
-        label_config = _get_algorithm_config(labels_id)
+        label_config = _get_algorithm_config(labels_id, barwise)
 
         # Both algorithms share the same configuration, so a parameter in both
         # would overwrite the other (#52)
@@ -465,10 +477,17 @@ def get_configuration(
     return config
 
 
-def _get_algorithm_config(algo_id):
+def _get_algorithm_config(algo_id, barwise=False):
     """Gets the parameters of the given algorithm, making sure they don't
-    overwrite the ones set by MSAF."""
-    algo_config = eval(msaf.algorithms.__name__ + "." + algo_id).config
+    overwrite the ones set by MSAF.
+
+    With barwise features, the parameters in the optional `config_barwise` of
+    the algorithm replace the default ones (e.g., lengths in frames, which are
+    bars instead of beats)."""
+    module = eval(msaf.algorithms.__name__ + "." + algo_id)
+    algo_config = dict(module.config)
+    if barwise:
+        algo_config.update(getattr(module, "config_barwise", {}))
     reserved = RESERVED_CONFIG_KEYS.intersection(algo_config)
     if reserved:
         raise ConfigurationError(

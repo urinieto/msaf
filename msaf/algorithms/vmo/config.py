@@ -9,6 +9,11 @@ config = {
     "vmo_k": 10,
 }
 
+# Parameters that change with barwise features
+config_barwise = {
+    "median_filter_width": 3,
+}
+
 algo_id = "vmo"  # Identifier of the algorithm
 is_boundary_type = True  # Whether the algorithm extracts boundaries
 is_label_type = True  # Whether the algorithm labels segments

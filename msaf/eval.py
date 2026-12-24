@@ -344,6 +344,7 @@ def process(
     n_jobs=4,
     annotator_id=0,
     config=None,
+    barwise=False,
 ):
     """Main process to evaluate algorithms' results.
 
@@ -379,6 +380,8 @@ def process(
     config: dict
         Dictionary containing custom configuration parameters for the
         algorithms.  If None, the default parameters are used.
+    barwise : bool
+        Whether to use barwise features or not.
 
     Returns
     -------
@@ -395,6 +398,7 @@ def process(
             boundaries_id,
             labels_id,
             multibeat=multibeat,
+            barwise=barwise,
         )
 
     # Hierarchical segmentation

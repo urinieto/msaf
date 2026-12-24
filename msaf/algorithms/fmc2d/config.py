@@ -14,6 +14,11 @@ config = {
     "label_norm_min_db": -80,
 }
 
+# Parameters that change with barwise features
+config_barwise = {
+    "2dfmc_offset": 1,
+}
+
 # Other params
 algo_id = "fmc2d"
 is_boundary_type = False

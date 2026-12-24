@@ -37,6 +37,7 @@ dependencies = [
 dynamic = ["version"]
 
 [project.optional-dependencies]
+downbeats = ["beat-this >= 1.0"]
 docs = ["numpydoc", "sphinx >= 7.0", "sphinx-rtd-theme"]
 notebook = ["jupyter", "seaborn"]
 tests = ["pytest", "pytest-cov"]

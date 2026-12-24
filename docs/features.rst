@@ -28,6 +28,31 @@ To keep using them, set that directory as the ``cache_dir``.
 The features are computed again when their parameters or the size of the audio file change.
 The directory never gets cleaned automatically, but it's always safe to delete it.
 
+.. _barwise:
+
+Barwise Features
+----------------
+
+By default, the features are synchronized to the beats: there is a row for each beat.
+With ``barwise=True``, there is a row for each bar instead::
+
+    msaf.process(audio_file, boundaries_id="cbm", barwise=True)
+
+Each row contains the features of 16 evenly spaced subdivisions of the bar (see ``frames_per_bar`` in :ref:`config`), as in `Marmoret et al. 2023 <https://doi.org/10.5334/tismir.167>`_.
+The boundaries are always at the start of a bar.
+
+They need the downbeats (i.e., the first beat of each bar), which are estimated with `Beat This! <https://github.com/CPJKU/beat_this>`_.
+It uses PyTorch, so it's not installed by default::
+
+    pip install "msaf[downbeats]"
+
+With ``annot_beats=True``, they're read from the reference beats instead, which doesn't need Beat This!.
+They must have their position in the bar as their value (1 for the downbeats).
+
+The algorithms have different default parameters with these features, since their lengths are in bars.
+They can be found in the ``config_barwise`` of the ``config.py`` file of each algorithm.
+``olda`` doesn't support them, because it uses a pre-trained transform.
+
 Features JSON Files
 -------------------
 
@@ -97,6 +122,7 @@ A brief description for the main keys of this ``json`` file follows:
 * ``metadata``: contains a set of meta-parameters that might become useful for debugging purposes.
 * ``est_beats``: contains the set of estimated beats, in seconds (using librosa).
 * ``ann_beats``: contains the set of reference beats, in seconds (only exists if reference beats are available).
+* ``est_downbeats``: contains the estimated downbeats, in seconds, and the model that estimated them (only exists if the barwise features were used).
 * ``est_beatsync_times``: contains the set times associated with each (estimated-)beat-synchronous feature (might differ with `est_beats` in the beginning or end).
 * ``ann_beatsync_times``: contains the set times associated with each (annotated-)beat-synchronous feature (might differ with `ann_beats` in the beginning or end).
 * ``est_multibeat_times``: contains the start time of each (estimated-)multibeat feature, i.e., all estimated beats except the last one.
