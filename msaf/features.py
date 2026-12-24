@@ -266,16 +266,6 @@ class LogMel(Features):
         self.n_mels = n_mels
         self.f_min = f_min
         self.f_max = f_max
-        self.mel = Mel(
-            self.file_struct,
-            self.feat_type,
-            self.sr,
-            self.hop_length,
-            self.n_fft,
-            self.n_mels,
-            self.f_min,
-            self.f_max,
-        ).features
 
     @classmethod
     def get_id(cls):
@@ -291,7 +281,17 @@ class LogMel(Features):
             The features, each row representing a feature vector for a give
             time frame/beat.
         """
-        return librosa.power_to_db(self.mel)
+        mel = Mel(
+            self.file_struct,
+            self.feat_type,
+            self.sr,
+            self.hop_length,
+            self.n_fft,
+            self.n_mels,
+            self.f_min,
+            self.f_max,
+        ).features
+        return librosa.power_to_db(mel)
 
 
 class MFCC(Features):

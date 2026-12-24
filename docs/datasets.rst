@@ -21,7 +21,6 @@ The MSAF datasets should have the following directory structure::
     my_collection/
     ├──  audio: The audio files of your collection.
     ├──  estimations: Estimations (output) by MSAF. Should be empty initially.
-    ├──  features: Feature files for speeding up running time. Should be empty initially.
     └──  references: Human references for evaluation purposes. Only needed to perform evaluations.
 
 These default directories can be changed in the MSAF config parameters (see :ref:`config`).

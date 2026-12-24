@@ -92,9 +92,9 @@ Speed
 
 The seconds in the tables are the mean time per track to run each algorithm on an Apple M3 Max, with a single thread per track (and 8 tracks in parallel).
 They're approximate, since they depend on the machine and on its load.
-They don't include the features, which MSAF computes the first time it analyzes a track, and stores in the ``features`` folder of the dataset.
+They don't include the features.
 Computing them takes 10 to 25 seconds per track, depending on its duration (also with a single thread), much more than any of the algorithms.
-Since they're stored, running other algorithms on the same tracks doesn't compute them again.
+To run several algorithms on the same tracks, use a ``cache_dir``, so that the features are only computed once (see :ref:`features`).
 
 Which algorithm to use
 ----------------------

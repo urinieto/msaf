@@ -13,8 +13,8 @@ Use ``--from-csv results.csv`` to print the tables of a previous run again, and
 ``--format rst`` to print them for the documentation.
 
 The time per track only includes the algorithms: the features of the datasets
-are computed (and stored) once, before running them. Use ``--feature-tracks``
-to also measure the time to compute the features.
+are computed once, and saved in the ``features`` folder of each dataset. Use
+``--feature-tracks`` to also measure the time to compute the features.
 
 Each track runs in a single thread, so the times don't depend on the number of
 cores. cnmf, cc and siplca aren't deterministic, but each track uses the same
@@ -91,7 +91,8 @@ def run_algorithm(dataset_dir, algorithm, feature, n_jobs):
     config = io.get_configuration(feature, False, False, bounds, labels)
     config["features"] = None
     config["hier"] = False
-    file_structs = io.get_dataset_files(dataset_dir)
+    cache_dir = os.path.join(dataset_dir, "features")
+    file_structs = io.get_dataset_files(dataset_dir, cache_dir)
     times = msaf.utils.parallel_map(
         process_track, file_structs, bounds, labels, config, n_jobs=n_jobs
     )
@@ -118,13 +119,13 @@ def run_algorithm(dataset_dir, algorithm, feature, n_jobs):
 def time_features(dataset_dir, feature, n_tracks):
     """Seconds per track to compute the features (with the beats) of a dataset."""
     times = []
-    with tempfile.TemporaryDirectory() as tmp_dir:
-        for i, file_struct in enumerate(io.get_dataset_files(dataset_dir)[:n_tracks]):
-            file_struct.features_file = os.path.join(tmp_dir, f"{i}.json")
-            start = time.perf_counter()
-            # The features are computed the first time they're accessed
-            Features.select_features(feature, file_struct, False, False).features
-            times.append(time.perf_counter() - start)
+    # Without a cache directory (""), the features are always computed
+    for file_struct in io.get_dataset_files(dataset_dir, "")[:n_tracks]:
+        start = time.perf_counter()
+        # The features are computed the first time they're accessed
+        Features.select_features(feature, file_struct, False, False).features
+        times.append(time.perf_counter() - start)
+        file_struct.clear_memory()
     return np.mean(times)
 
 

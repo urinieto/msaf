@@ -20,6 +20,7 @@ def process(
     labels_id=None,
     n_jobs=4,
     config=None,
+    cache_dir=None,
 ):
     """Sweeps parameters across the specified algorithm."""
 
@@ -57,6 +58,7 @@ def process(
                                 boundaries_id=boundaries_id,
                                 labels_id=labels_id,
                                 config=config,
+                                cache_dir=cache_dir,
                             )
 
                             # Compute evaluations
@@ -113,6 +115,7 @@ def process(
                                 boundaries_id=boundaries_id,
                                 labels_id=labels_id,
                                 config=config,
+                                cache_dir=cache_dir,
                             )
 
                             # Compute evaluations
@@ -197,6 +200,14 @@ def main():
         type=int,
         help="The number of threads to use",
     )
+    parser.add_argument(
+        "-c",
+        action="store",
+        dest="cache_dir",
+        help="Directory where the features are saved, so that they're only "
+        "computed once (default: they aren't saved)",
+        default=None,
+    )
     args = parser.parse_args()
     start_time = time.time()
 
@@ -209,6 +220,7 @@ def main():
         boundaries_id=args.boundaries_id,
         labels_id=args.labels_id,
         n_jobs=args.n_jobs,
+        cache_dir=args.cache_dir,
     )
 
     # Done!

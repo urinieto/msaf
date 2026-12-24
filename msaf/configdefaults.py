@@ -54,18 +54,16 @@ AddConfigVar(
     IntParam(10),
 )
 AddConfigVar(
-    "features_tmp_file",
-    "Default temporary file for features.",
-    StrParam(".features_msaf_tmp.json"),
+    "cache_dir",
+    "Directory where the features are saved, so that they're only computed "
+    "once for each audio file. Empty to not save them.",
+    StrParam(""),
 )
 
 # Dataset files and dirs
 AddConfigVar("dataset.audio_dir", "Default audio directory.", StrParam("audio"))
 AddConfigVar(
     "dataset.estimations_dir", "Default estimations directory.", StrParam("estimations")
-)
-AddConfigVar(
-    "dataset.features_dir", "Default features directory.", StrParam("features")
 )
 AddConfigVar(
     "dataset.references_dir", "Default references directory.", StrParam("references")

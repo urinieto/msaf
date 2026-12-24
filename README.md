@@ -22,7 +22,7 @@ From the root folder, type:
 
 ## Benchmark ##
 
-These are the results of the algorithms with their default parameters and the `pcp` features, on four of the [MSAF datasets](https://github.com/urinieto/msaf-data). The seconds are the mean time per track to run each algorithm with a single thread, without computing the features (10 to 25 seconds per track, but only the first time, since MSAF stores them). See the [documentation](https://msaf.readthedocs.io/en/latest/benchmark.html) for more metrics, details, and how to run the benchmark.
+These are the results of the algorithms with their default parameters and the `pcp` features, on four of the [MSAF datasets](https://github.com/urinieto/msaf-data). The seconds are the mean time per track to run each algorithm with a single thread, without computing the features (10 to 25 seconds per track, or only once per track with the `cache_dir` option). See the [documentation](https://msaf.readthedocs.io/en/latest/benchmark.html) for more metrics, details, and how to run the benchmark.
 
 Boundaries (F-measure of the hit rate at 3 seconds):
 

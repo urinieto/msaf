@@ -5,15 +5,35 @@ Features
 
 Multiple audio features are available in MSAF, mostly implemented using
 `librosa <https://github.com/librosa/librosa>`_.
-This framework is written such that they should only be computed once for each audio file.
-These features could potentially be used across all algorithms, so MSAF stores them in ``json``
-files, one for each audio file, to improve computation efficiency.
+
+Saving the Features
+-------------------
+
+Computing the features takes much longer than running most of the algorithms.
+By default, MSAF computes them every time that ``process`` is called.
+To run multiple algorithms, or the same one with different parameters, set a directory to save them::
+
+    msaf.process(audio_file, boundaries_id="foote", cache_dir="my_features")
+    msaf.process(audio_file, boundaries_id="sf", cache_dir="my_features")  # Much faster
+
+The results are the same with and without it.
+To always use the same directory, set ``cache_dir`` in your ``.msafrc`` file (see :ref:`config`)::
+
+    [global]
+    cache_dir = ~/.cache/msaf
+
+Previous versions of MSAF always saved the features of a dataset in its ``features`` directory.
+To keep using them, set that directory as the ``cache_dir``.
+
+The features are computed again when their parameters or the size of the audio file change.
+The directory never gets cleaned automatically, but it's always safe to delete it.
 
 Features JSON Files
 -------------------
 
-The ``json`` files are stored either in the ``features`` directory (in *collection mode*) or
-in the ``.features_msaf_tmp.json`` temporary file (in *single file mode*).
+There is a ``json`` file for each audio file, with the same name.
+If two audio files have the same name (in different directories), use a different ``cache_dir`` for each one.
+Otherwise, the results are still correct, but each one overwrites the features of the other.
 
 The format of the ``json`` file is as follows:
 
@@ -22,6 +42,7 @@ The format of the ``json`` file is as follows:
     {
         "globals": {
             "audio_file": "<path to audio file>",
+            "audio_size": "<size of the audio file in bytes>",
             "dur": "<duration of audio>",
             "sample_rate": "<sample rate>",
             "hop_length": "<hop lenght>",

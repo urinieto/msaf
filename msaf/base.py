@@ -132,7 +132,10 @@ class Features(metaclass=MetaFeatures):
         audio_percussive: np.array
             The percussive component of the audio signal
         """
-        return librosa.effects.hpss(self._audio)
+        return self.file_struct.remember(
+            ("hpss", self.file_struct.audio_file, self.sr),
+            lambda: librosa.effects.hpss(self._audio),
+        )
 
     def estimate_beats(self):
         """Estimates the beats using librosa.
@@ -149,8 +152,11 @@ class Features(metaclass=MetaFeatures):
             self._audio_harmonic, self._audio_percussive = self.compute_HPSS()
 
         # Compute beats
-        tempo, frames = librosa.beat.beat_track(
-            y=self._audio_percussive, sr=self.sr, hop_length=self.hop_length
+        tempo, frames = self.file_struct.remember(
+            ("beats", self.file_struct.audio_file, self.sr, self.hop_length),
+            lambda: librosa.beat.beat_track(
+                y=self._audio_percussive, sr=self.sr, hop_length=self.hop_length
+            ),
         )
 
         # To times
@@ -385,6 +391,8 @@ class Features(metaclass=MetaFeatures):
         tol: float
             Tolerance level to detect duration of audio.
         """
+        if self.file_struct.features_file is None:
+            raise NoFeaturesFileError("The features aren't saved (no cache_dir)")
         try:
             # Read JSON file
             with open(self.file_struct.features_file) as f:
@@ -401,6 +409,10 @@ class Features(metaclass=MetaFeatures):
             assert os.path.basename(self.file_struct.audio_file) == os.path.basename(
                 feats["globals"]["audio_file"]
             )
+            # Another audio file with the same name, or that has changed (older
+            # versions didn't save the size)
+            file_size, size = feats["globals"].get("audio_size"), self._audio_size()
+            assert file_size is None or size is None or size == file_size
             # Files written before multibeat existed don't store frames_per_beat
             file_frames_per_beat = feats["globals"].get("frames_per_beat")
             assert file_frames_per_beat is None or self.frames_per_beat == int(
@@ -471,7 +483,7 @@ class Features(metaclass=MetaFeatures):
             elif self.feat_type is FeatureTypes.ann_multibeat and "ann_beats" in feats:
                 assert self._ann_multibeat_features is not None
                 assert file_frames_per_beat is not None
-        except KeyError:
+        except (KeyError, json.JSONDecodeError):
             raise WrongFeaturesFormatError(
                 "The features file %s is not correctly formatted"
                 % self.file_struct.features_file
@@ -492,6 +504,7 @@ class Features(metaclass=MetaFeatures):
         try:
             # Only save the necessary information
             self.read_features()
+            return  # Already saved (e.g., by another process)
         except (WrongFeaturesFormatError, FeaturesNotFound, NoFeaturesFileError):
             # We need to create the file or overwrite it
             # Metadata
@@ -516,6 +529,7 @@ class Features(metaclass=MetaFeatures):
                 "sample_rate": self.sr,
                 "hop_length": self.hop_length,
                 "audio_file": self.file_struct.audio_file,
+                "audio_size": self._audio_size(),
                 "frames_per_beat": self.frames_per_beat,
             }
 
@@ -529,45 +543,59 @@ class Features(metaclass=MetaFeatures):
             # We have other features in the file, simply add these ones
             with open(self.file_struct.features_file) as f:
                 out_json = json.load(f)
-        finally:
-            # Multibeat times (also added to files written before multibeat)
-            out_json["globals"]["frames_per_beat"] = self.frames_per_beat
-            for prefix in ("est", "ann"):
-                times = getattr(self, "_%s_multibeat_times" % prefix)
-                if times is not None:
-                    out_json[prefix + "_multibeat_times"] = times.tolist()
 
-            # Specific parameters of the current features
-            out_json[self.get_id()] = {}
-            out_json[self.get_id()]["params"] = {}
-            for param_name in self.get_param_names():
-                value = getattr(self, param_name)
-                # Check for special case of functions
-                if hasattr(value, "__call__"):
-                    value = value.__name__
-                else:
-                    value = str(value)
-                out_json[self.get_id()]["params"][param_name] = value
+        # Multibeat times (also added to files written before multibeat)
+        out_json["globals"]["frames_per_beat"] = self.frames_per_beat
+        for prefix in ("est", "ann"):
+            times = getattr(self, "_%s_multibeat_times" % prefix)
+            if times is not None:
+                out_json[prefix + "_multibeat_times"] = times.tolist()
 
-            # Actual features
-            out_json[self.get_id()]["framesync"] = self._framesync_features.tolist()
+        # Specific parameters of the current features
+        out_json[self.get_id()] = {}
+        out_json[self.get_id()]["params"] = {}
+        for param_name in self.get_param_names():
+            value = getattr(self, param_name)
+            # Check for special case of functions
+            if hasattr(value, "__call__"):
+                value = value.__name__
+            else:
+                value = str(value)
+            out_json[self.get_id()]["params"][param_name] = value
+
+        # Actual features
+        out_json[self.get_id()]["framesync"] = self._framesync_features.tolist()
+        out_json[self.get_id()]["est_beatsync"] = self._est_beatsync_features.tolist()
+        if self._ann_beatsync_features is not None:
             out_json[self.get_id()][
-                "est_beatsync"
-            ] = self._est_beatsync_features.tolist()
-            if self._ann_beatsync_features is not None:
+                "ann_beatsync"
+            ] = self._ann_beatsync_features.tolist()
+        for prefix in ("est", "ann"):
+            multibeat_feats = getattr(self, "_%s_multibeat_features" % prefix)
+            if multibeat_feats is not None:
                 out_json[self.get_id()][
-                    "ann_beatsync"
-                ] = self._ann_beatsync_features.tolist()
-            for prefix in ("est", "ann"):
-                multibeat_feats = getattr(self, "_%s_multibeat_features" % prefix)
-                if multibeat_feats is not None:
-                    out_json[self.get_id()][
-                        prefix + "_multibeat"
-                    ] = multibeat_feats.tolist()
+                    prefix + "_multibeat"
+                ] = multibeat_feats.tolist()
 
-            # Save it
-            with open(self.file_struct.features_file, "w") as f:
-                json.dump(out_json, f, indent=2)
+        # Save it in a temporary file first, so that other processes never read
+        # an incomplete one
+        out_dir = os.path.dirname(self.file_struct.features_file)
+        os.makedirs(out_dir or ".", exist_ok=True)
+        tmp_file = f"{self.file_struct.features_file}.{os.getpid()}.tmp"
+        try:
+            with open(tmp_file, "w") as f:
+                f.write(json.dumps(out_json))
+            os.replace(tmp_file, self.file_struct.features_file)
+        finally:
+            if os.path.isfile(tmp_file):
+                os.remove(tmp_file)
+
+    def _audio_size(self):
+        """Size of the audio file in bytes, or `None` if there's no file."""
+        try:
+            return os.path.getsize(self.file_struct.audio_file)
+        except OSError:
+            return None
 
     def get_param_names(self):
         """Returns the parameter names for these features, avoiding the global
@@ -577,6 +605,19 @@ class Features(metaclass=MetaFeatures):
             for name in vars(self)
             if not name.startswith("_") and name not in self._global_param_names
         ]
+
+    def _remember_features(self, compute):
+        """Returns the features computed by `compute`, or the ones in memory
+        if they were already computed with the same parameters."""
+        params = tuple((name, getattr(self, name)) for name in self.get_param_names())
+        audio_file = self.file_struct.audio_file
+        key = ("features", type(self), audio_file, self.sr, self.hop_length, params)
+        try:
+            hash(key)
+        except TypeError:
+            # Parameters that can't be compared (e.g., arrays)
+            return compute()
+        return self.file_struct.remember(key, compute)
 
     def _compute_framesync_times(self):
         """Computes the framesync times based on the framesync features."""
@@ -594,7 +635,10 @@ class Features(metaclass=MetaFeatures):
         audio_file = self.file_struct.audio_file
         if not os.path.isfile(audio_file):
             raise FileNotFoundError(f"Audio file not found: {audio_file}")
-        self._audio, _ = librosa.load(audio_file, sr=self.sr)
+        self._audio, _ = self.file_struct.remember(
+            ("audio", audio_file, self.sr),
+            lambda: librosa.load(audio_file, sr=self.sr),
+        )
 
         # Get duration of audio file
         self.dur = len(self._audio) / float(self.sr)
@@ -602,8 +646,14 @@ class Features(metaclass=MetaFeatures):
         # Compute actual features
         feat_type = self.feat_type
         self.feat_type = FeatureTypes.framesync
-        self._framesync_features = self.compute_features()
-        self.feat_type = feat_type
+        # In double precision, which is how they're read from the cache, so that
+        # the results are the same with and without it
+        try:
+            self._framesync_features = np.array(
+                self._remember_features(self.compute_features), dtype=float
+            )
+        finally:
+            self.feat_type = feat_type
 
         # Compute framesync times
         self._compute_framesync_times()
@@ -703,7 +753,6 @@ class Features(metaclass=MetaFeatures):
             ) as e:
                 try:
                     self._compute_all_features()
-                    self.write_features()
                 except OSError:
                     if isinstance(e, FeaturesNotFound) or isinstance(
                         e, FeatureParamsError
@@ -717,6 +766,11 @@ class Features(metaclass=MetaFeatures):
                     else:
                         msg = "Couldn't find audio file in %s"
                     raise NoAudioFileError(msg % self.file_struct.audio_file)
+                if self.file_struct.features_file is not None:
+                    try:
+                        self.write_features()
+                    except OSError as write_error:
+                        logging.warning("Couldn't save the features: %s", write_error)
 
         # Choose features based on type
         if self.feat_type is FeatureTypes.framesync:

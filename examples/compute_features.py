@@ -11,6 +11,9 @@ Examples:
     Collection mode:
         Run on 12 cores on the specified dataset:
             >> ./compute_features.py path_to_dataset/ -j 12
+
+        To use these features later:
+            >> ./run_msaf.py path_to_dataset/ -c path_to_dataset/features
 """
 
 import argparse
@@ -35,13 +38,14 @@ def process(in_path, out_file, n_jobs, framesync):
     """Computes the features for the selected dataset or file."""
     if os.path.isfile(in_path):
         # Single file mode
-        # Get (if they exitst) or compute features
+        # Compute the features, or read them if they exist
         file_struct = msaf.io.FileStruct(in_path)
         file_struct.features_file = out_file
         compute_all_features(file_struct, framesync)
     else:
         # Collection mode
-        file_structs = msaf.io.get_dataset_files(in_path)
+        cache_dir = os.path.join(in_path, "features")
+        file_structs = msaf.io.get_dataset_files(in_path, cache_dir)
 
         # Call in parallel
         return msaf.utils.parallel_map(
