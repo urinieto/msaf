@@ -1,6 +1,82 @@
 Changes
 =======
 
+v0.2.0
+------
+
+**The results change in this version:** the same track can get different segments than with v0.1.84, so scores of different versions aren't comparable. Run the algorithms again if you have saved estimations. The feature files of previous versions still work.
+
+New:
+
+* `cc` algorithm: Constrained Clustering, by Levy & Sandler (#187)
+* `siplca` algorithm: Shift-Invariant PLCA, by Weiss & Bello (#187)
+* :doc:`Benchmark <benchmark>` of the algorithms, and the `examples/benchmark.py` script to run it (#199)
+* `examples/compare_2016.py` script, which compares the results with the ones of the ISMIR 2016 paper (#194)
+* `msaf.config.dataset.references_validation` option, to choose how the references are validated (#185)
+* `framesync_features` and `framesync_times` properties in `Features` (#188)
+
+Changes in the results:
+
+* Beat-synchronous features: the boundaries are no longer placed one beat late (#193)
+* The last boundary is no longer doubled (#178)
+* `gt` boundaries: the annotated boundaries are returned as they are, instead of aligned to the beats, and they also work without a label algorithm (#178, #182)
+* `sf`: follows the paper more closely, and always analyzes the frame-synchronous features. Its parameters are different (#188)
+* `scluster`: uses fewer neighbors, chooses the number of labels by the duration of the track (`scluster_k=None`), and merges short segments (#183, #197)
+* `cnmf`: log-normalizes the pitch class features (#195)
+* `fmc2d`: uses 6 labels instead of 4 (#196)
+* `vmo`: no longer puts a boundary on almost every beat (#198)
+* Labels are assigned to given boundaries by the most common label, instead of the median (#192)
+
+Fixes:
+
+* Crash when processing several tracks in parallel right after installing MSAF (#202)
+* Hierarchical `vmo`, which always failed (#181)
+* `scluster`, `cnmf`, and `olda` on very short tracks (#186, #189, #190)
+* `olda` no longer reports every error as a short file (#180)
+* The algorithms no longer modify the features when normalizing them (#191)
+* Parameters with the same name in two algorithms raise an error (#184)
+
+Installation:
+
+* Requires Python 3.10 or newer, and more recent versions of the dependencies (#203)
+* No longer needs `cvxopt`, `enum34`, `audioread`, `decorator`, or `seaborn` (#176, #177, #203)
+* `pyproject.toml` replaces `setup.py` (#203)
+* Removed `msaf.feat_dict` and `msaf.__email__`, which weren't used, and the `resample` extra (#174, #203)
+
+v0.1.84
+-------
+
+* Multibeat features: several samples of the features per beat, with `multibeat=True` (#162)
+* `plot_one_track` plots the reference of the selected annotator (#172)
+
+v0.1.83
+-------
+
+* `scluster`: spectral decomposition that doesn't need a symmetric Laplacian (#171)
+
+v0.1.82
+-------
+
+* `scluster`: fixed the numerical errors caused by an asymmetric recurrence matrix (#170)
+
+v0.1.81
+-------
+
+* Added the `cbm` boundary algorithm (#153)
+* Added the Mel and log-Mel spectrogram features (#156)
+* Custom features: `feature` can be a subclass of `msaf.features.Features` (#139)
+* Example of adding a segmenter from outside the package (#152)
+* Progress logging in collection mode (#138)
+* The sonified audio is saved with 16 bits (#141)
+* Compatibility with recent versions of SciPy, NumPy, librosa, and Python (#164, #169)
+
+v0.1.80
+-------
+
+* Compatibility with more recent versions of SciPy and NumPy
+* GitHub Actions instead of Travis
+* Better installation instructions
+
 v0.1.70
 -------
 
