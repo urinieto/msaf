@@ -3,7 +3,9 @@ from scipy import ndimage, signal
 from scipy.spatial import distance
 
 import msaf
-from msaf.algorithms.interface import SegmenterInterface
+from msaf.algorithms.interface import BoundaryMixin, SegmenterInterface
+
+from .config import config, config_barwise
 
 
 def median_filter(X, M=8):
@@ -71,7 +73,7 @@ def pick_peaks(nc, L=16, sigma=4):
     return peaks
 
 
-class Segmenter(SegmenterInterface):
+class Segmenter(BoundaryMixin, SegmenterInterface):
     """
     This script identifies the boundaries of a given track using the Foote
     method:
@@ -80,6 +82,10 @@ class Segmenter(SegmenterInterface):
     Novelty. In Proc. of the IEEE International Conference of Multimedia and
     Expo (pp. 452–455). New York City, NY, USA.
     """
+
+    algo_id = "foote"
+    default_config = config
+    barwise_config = config_barwise
 
     def processFlat(self):
         """Main process.
@@ -123,13 +129,7 @@ class Segmenter(SegmenterInterface):
         # Add first and last frames
         est_idxs = np.concatenate(([0], est_idxs, [F.shape[0] - 1]))
 
-        # Empty labels
-        est_labels = np.ones(len(est_idxs) - 1) * -1
-
-        # Post process estimations
-        est_idxs, est_labels = self._postprocess(est_idxs, est_labels)
-
-        return est_idxs, est_labels
+        return self._postprocess(est_idxs)
         # plt.figure(1)
         # plt.plot(nc);
         # [plt.axvline(p, color="m") for p in est_bounds]

@@ -220,8 +220,8 @@ def test_cbm_without_estimator(song, monkeypatch):
 
 
 def test_barwise_keys_exist():
-    """config_barwise only changes parameters that the algorithm has."""
+    """barwise_config only changes parameters that the algorithm has."""
     ids = msaf.io.get_all_boundary_algorithms() + msaf.io.get_all_label_algorithms()
     for algo_id in ids:
-        module = getattr(msaf.algorithms, algo_id)
-        assert set(getattr(module, "config_barwise", {})) <= set(module.config)
+        algorithm = msaf.algorithms.get_algorithm(algo_id)
+        assert set(algorithm.barwise_config) <= set(algorithm.default_config)

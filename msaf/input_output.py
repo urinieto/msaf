@@ -14,6 +14,7 @@ import numpy as np
 
 import msaf
 from msaf import utils
+from msaf.algorithms import interface
 from msaf.exceptions import ConfigurationError, NoEstimationsError
 
 # Put dataset config in a global var
@@ -464,12 +465,7 @@ def get_all_boundary_algorithms():
     algo_ids : list
         List of all the IDs of boundary algorithms (strings).
     """
-    algo_ids = []
-    for name in msaf.algorithms.__all__:
-        module = eval(msaf.algorithms.__name__ + "." + name)
-        if module.is_boundary_type:
-            algo_ids.append(module.algo_id)
-    return algo_ids
+    return interface.get_algorithm_ids(interface.BoundaryMixin)
 
 
 def get_all_label_algorithms():
@@ -480,12 +476,7 @@ def get_all_label_algorithms():
     algo_ids : list
         List of all the IDs of label algorithms (strings).
     """
-    algo_ids = []
-    for name in msaf.algorithms.__all__:
-        module = eval(msaf.algorithms.__name__ + "." + name)
-        if module.is_label_type:
-            algo_ids.append(module.algo_id)
-    return algo_ids
+    return interface.get_algorithm_ids(interface.LabelMixin)
 
 
 def get_configuration(
@@ -506,8 +497,7 @@ def get_configuration(
     if barwise is None:
         barwise = False
         if boundaries_id != "gt" and not framesync and not multibeat:
-            module = getattr(msaf.algorithms, boundaries_id)
-            barwise = getattr(module, "default_barwise", False)
+            barwise = interface.get_algorithm(boundaries_id).default_barwise
     config = {}
     config["annot_beats"] = annot_beats
     config["feature"] = feature
@@ -530,7 +520,9 @@ def get_configuration(
 
         # Both algorithms share the same configuration, so a parameter in both
         # would overwrite the other (#52)
-        if labels_id != boundaries_id:
+        if boundaries_id == "gt" or interface.get_algorithm(
+            labels_id
+        ) is not interface.get_algorithm(boundaries_id):
             overlap = set(bound_config).intersection(label_config)
             if overlap:
                 raise ConfigurationError(
@@ -548,13 +540,13 @@ def _get_algorithm_config(algo_id, barwise=False):
     """Gets the parameters of the given algorithm, making sure they don't
     overwrite the ones set by MSAF.
 
-    With barwise features, the parameters in the optional `config_barwise` of
+    With barwise features, the parameters in the optional `barwise_config` of
     the algorithm replace the default ones (e.g., lengths in frames, which are
     bars instead of beats)."""
-    module = eval(msaf.algorithms.__name__ + "." + algo_id)
-    algo_config = dict(module.config)
+    algorithm = interface.get_algorithm(algo_id)
+    algo_config = dict(algorithm.default_config)
     if barwise:
-        algo_config.update(getattr(module, "config_barwise", {}))
+        algo_config.update(algorithm.barwise_config)
     reserved = RESERVED_CONFIG_KEYS.intersection(algo_config)
     if reserved:
         raise ConfigurationError(

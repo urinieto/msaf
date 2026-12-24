@@ -1,12 +1,18 @@
 """Variable Markov Oracle algorithm."""
 import librosa
 
-from msaf.algorithms.interface import SegmenterInterface
+from msaf.algorithms.interface import (
+    BoundaryMixin,
+    HierarchicalMixin,
+    LabelMixin,
+    SegmenterInterface,
+)
 
 from . import main
+from .config import config, config_barwise
 
 
-class Segmenter(SegmenterInterface):
+class Segmenter(BoundaryMixin, LabelMixin, HierarchicalMixin, SegmenterInterface):
     """This script identifies the structure of a given track using the Variable
     Markov Oracle technique described here:
 
@@ -17,6 +23,10 @@ class Segmenter(SegmenterInterface):
 
     .. _PDF: https://ccrma.stanford.edu/~gautham/Site/Publications_files/segmentation-icassp_2016.pdf
     """
+
+    algo_id = "vmo"
+    default_config = config
+    barwise_config = config_barwise
 
     def processFlat(self):
         """Main process.

@@ -6,7 +6,9 @@ from scipy import ndimage
 
 import msaf
 import msaf.utils as U
-from msaf.algorithms.interface import SegmenterInterface
+from msaf.algorithms.interface import BoundaryMixin, SegmenterInterface
+
+from .config import config
 
 
 def average_frames(F, times, hop):
@@ -113,7 +115,7 @@ def segment(F, hop, config):
     return bounds[(bounds > 0) & (bounds < len(F))]
 
 
-class Segmenter(SegmenterInterface):
+class Segmenter(BoundaryMixin, SegmenterInterface):
     """
     This script identifies the boundaries of a given track using the
     Structural Features method:
@@ -127,6 +129,9 @@ class Segmenter(SegmenterInterface):
     beat-synchronous); the boundaries are then placed on the closest frames
     of the selected features.
     """
+
+    algo_id = "sf"
+    default_config = config
 
     def processFlat(self):
         """Main process.
@@ -154,8 +159,4 @@ class Segmenter(SegmenterInterface):
         est_idxs = np.abs(frame_times[None, :] - times[bounds, None]).argmin(axis=1)
         est_idxs = np.unique(np.concatenate(([0], est_idxs, [n_frames - 1])))
 
-        # Empty labels
-        est_labels = np.ones(len(est_idxs) - 1) * -1
-
-        # Post process estimations
-        return self._postprocess(est_idxs, est_labels)
+        return self._postprocess(est_idxs)

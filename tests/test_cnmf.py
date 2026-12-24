@@ -6,7 +6,7 @@ import numpy.testing as npt
 import pytest
 
 from msaf.algorithms.cnmf import Segmenter, config
-from msaf.algorithms.cnmf.segmenter import get_norm_type
+from msaf.algorithms.cnmf.segmenter import cnmf, get_norm_type
 from msaf.input_output import FileStruct
 
 
@@ -43,3 +43,15 @@ def test_short_track(in_bound_idxs):
 )
 def test_get_norm_type(norm_feats, feature, expected):
     assert get_norm_type(norm_feats, feature) == expected
+
+
+def test_reproducible():
+    """With the same seed, the results are the same."""
+    X = np.random.RandomState(0).rand(12, 80)
+    factors = []
+    for _ in range(3):
+        np.random.seed(123)
+        factors.append(cnmf(X, 4, niter=20))
+    for F, G in factors[1:]:
+        npt.assert_array_equal(F, factors[0][0])
+        npt.assert_array_equal(G, factors[0][1])

@@ -11,7 +11,3 @@ config = {
         os.path.dirname(os.path.realpath(__file__)), "models", "EstBeats_BeatlesTUT.npy"
     )
 }
-
-algo_id = "olda"
-is_boundary_type = True
-is_label_type = False

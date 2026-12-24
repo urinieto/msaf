@@ -10,9 +10,15 @@ import scipy.linalg
 import scipy.signal
 
 import msaf
-from msaf.algorithms.interface import SegmenterInterface
+from msaf.algorithms.interface import (
+    BoundaryMixin,
+    HierarchicalMixin,
+    SegmenterInterface,
+)
 from msaf.base import Features
 from msaf.exceptions import FeatureTypeNotFound
+
+from .config import config
 
 REP_WIDTH = 3
 REP_FILTER = 7
@@ -264,7 +270,7 @@ def _warn_too_few_frames(F):
     )
 
 
-class Segmenter(SegmenterInterface):
+class Segmenter(BoundaryMixin, HierarchicalMixin, SegmenterInterface):
     """This class implements the algorithm described here:
 
     McFee, B. and Ellis, D.P.W., Learning to segment songs with ordinal linear
@@ -273,6 +279,9 @@ class Segmenter(SegmenterInterface):
 
     .. _PDF: https://bmcfee.github.io/papers/icassp2014_segments.pdf
     """
+
+    algo_id = "olda"
+    default_config = config
 
     def _check_features(self):
         """OLDA uses a pre-trained transform with fixed feature dimensions."""
@@ -310,13 +319,7 @@ class Segmenter(SegmenterInterface):
         # Make sure that the first and last boundaries are included
         assert est_idxs[0] == 0 and est_idxs[-1] == F.shape[1] - 1
 
-        # Empty labels
-        est_labels = np.ones(len(est_idxs) - 1) * -1
-
-        # Post process estimations
-        est_idxs, est_labels = self._postprocess(est_idxs, est_labels)
-
-        return est_idxs, est_labels
+        return self._postprocess(est_idxs)
 
     def processHierarchical(self):
         """Main process for hierarchical segmentation.

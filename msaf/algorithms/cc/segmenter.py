@@ -1,12 +1,13 @@
 """Constrained Clustering segmenter."""
 import numpy as np
 
-from msaf.algorithms.interface import SegmenterInterface
+from msaf.algorithms.interface import BoundaryMixin, LabelMixin, SegmenterInterface
 
 from . import main
+from .config import config, config_barwise
 
 
-class Segmenter(SegmenterInterface):
+class Segmenter(BoundaryMixin, LabelMixin, SegmenterInterface):
     """This script identifies the structure of a given track using the
     Constrained Clustering method described in:
 
@@ -21,6 +22,11 @@ class Segmenter(SegmenterInterface):
     Since it's based on timbre, it works best with the ``cqt`` or ``mfcc``
     features.
     """
+
+    algo_id = "cc"
+    aliases = ("levy",)
+    default_config = config
+    barwise_config = config_barwise
 
     def processFlat(self):
         """Main process.

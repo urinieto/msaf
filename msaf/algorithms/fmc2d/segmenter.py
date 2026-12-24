@@ -6,9 +6,10 @@ from sklearn import mixture
 from sklearn.cluster import KMeans
 
 import msaf.utils as U
-from msaf.algorithms.interface import SegmenterInterface
+from msaf.algorithms.interface import LabelMixin, SegmenterInterface
 
 from . import utils_2dfmc as utils2d
+from .config import config, config_barwise
 from .xmeans import XMeans
 
 
@@ -167,7 +168,7 @@ def compute_similarity(F, bound_idxs, dirichlet=False, xmeans=False, k=5, offset
     return labels_est
 
 
-class Segmenter(SegmenterInterface):
+class Segmenter(LabelMixin, SegmenterInterface):
     """This method labels segments using the 2D-FMC method described here:
 
     Nieto, O., Bello, J.P., Music Segment Similarity Using 2D-Fourier Magnitude
@@ -176,6 +177,10 @@ class Segmenter(SegmenterInterface):
 
     .. _PDF: https://ccrma.stanford.edu/~urinieto/MARL/publications/NietoBello-ICASSP14.pdf
     """
+
+    algo_id = "fmc2d"
+    default_config = config
+    barwise_config = config_barwise
 
     def processFlat(self):
         """Main process.

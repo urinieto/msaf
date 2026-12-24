@@ -1,48 +1,82 @@
-"""Interface for all the algorithms in MSAF."""
+"""Interface for all the algorithms in MSAF.
+
+An algorithm is a class that inherits from `SegmenterInterface`, and from the
+mixins of the tasks that it can do. It's available in MSAF (e.g., in
+`msaf.process`) with its `algo_id` as soon as the class is defined.
+"""
+import logging
+
 import numpy as np
 
 import msaf.utils as U
+from msaf.exceptions import WrongAlgorithmID
+
+# All the available algorithms: the class of each identifier
+algorithms_registry = {}
+
+
+class BoundaryMixin:
+    """For the algorithms that find the segment boundaries."""
+
+
+class LabelMixin:
+    """For the algorithms that label the segments, given their boundaries in
+    `in_bound_idxs`."""
+
+
+class HierarchicalMixin:
+    """For the algorithms that can compute multiple layers of segments, which
+    must also implement `processHierarchical`."""
+
+    def processHierarchical(self):
+        """Main process to obtain the hierarchical segmentation of a given
+        track.
+
+        Returns
+        -------
+        est_idxs : list
+            List with the boundaries of each layer (see `processFlat`).
+        est_labels : list
+            List with the labels of each layer.
+        """
+        raise NotImplementedError
 
 
 class SegmenterInterface:
-    """This class is an interface for all the segmenter algorithms included in
-    MSAF.
+    """This is the base class of all the algorithms in MSAF.
 
-    These segmenters must inherit from it and implement one of the following
-    methods:
-        - processFlat()
-        - processHierarchical()
+    The algorithms must also inherit from `BoundaryMixin`, `LabelMixin`, or
+    both, and implement `processFlat`. If they can also compute hierarchical
+    segmentations, they must inherit from `HierarchicalMixin`, and implement
+    `processHierarchical`.
 
-    Additionally, two private helper functions are provided:
-        - preprocess
-        - postprocess
+    They must have the following class attributes:
 
-    These are meant to do common tasks for all the segmenters and they
-    should be called inside the process method if needed.
+    - `algo_id`: the identifier of the algorithm. Without it, the class isn't
+      available as an algorithm (e.g., a base class of several ones).
+    - `default_config`: dictionary with the default parameters. When running,
+      they're in `self.config`, with the ones that the user changed.
+    - `barwise_config`: optional dictionary with the parameters that change
+      with the barwise features.
+    - `default_barwise`: optional, whether to use the barwise features by
+      default (only for the boundary algorithms).
+    - `aliases`: optional, other identifiers of the same algorithm.
 
-    All segmenters must return estimates times for the boundaries (est_times),
-    and estimated labels (est_labels), **even if they can't compute them**.
-
-    The following three types of algorithms with their behaviors are:
-        - Computes boundaries and labels:
-            If in_bound_times is None:
-                Compute the est_times
-            Else:
-                Do not compute est_times, simply use in_bound_times instead
-            If in_labels is None:
-                Compute the est_labels
-            Else:
-                Do not compute est_labels, simply use in_labels instead
-
-        - Computes boundaries only:
-            Compute boundaries and return est_labels as None.
-
-        - Computes labels only:
-            Use in_bound_times in order to compute the labels.
-            Return est_times as in_bound_times and the computed labels.
-
-    In these cases, est_times or est_labels will be empty (None).
+    `_preprocess` returns the features, and `_postprocess` must be called with
+    the results, to make sure that they're correct.
     """
+
+    algo_id = None
+    default_config = {}
+    barwise_config = {}
+    default_barwise = False
+    aliases = ()
+
+    def __init_subclass__(cls, **kwargs):
+        """Registers the classes that have their own identifier."""
+        super().__init_subclass__(**kwargs)
+        if cls.__dict__.get("algo_id") is not None:
+            register_algorithm(cls)
 
     def __init__(
         self,
@@ -92,15 +126,18 @@ class SegmenterInterface:
         self.features = features
 
     def processFlat(self):
-        """Main process to obtain the flat segmentation of a given track."""
-        raise NotImplementedError("This method does not return flat " "segmentations.")
+        """Main process to obtain the flat segmentation of a given track.
 
-    def processHierarchical(self):
-        """Main process to obtain the hierarchical segmentation of a given
-        track."""
-        raise NotImplementedError(
-            "This method does not return hierarchical " "segmentations."
-        )
+        Returns
+        -------
+        est_idxs : np.array(N)
+            Estimated boundaries, in frame indices, including the first and
+            the last frames. If there are boundaries in `in_bound_idxs`, they
+            must be these ones.
+        est_labels : np.array(N-1)
+            Estimated labels, or -1 if the algorithm doesn't label.
+        """
+        raise NotImplementedError("This method does not return flat segmentations.")
 
     def _preprocess(self):
         """This method obtains the actual features."""
@@ -113,10 +150,13 @@ class SegmenterInterface:
 
         return F
 
-    def _postprocess(self, est_idxs, est_labels):
+    def _postprocess(self, est_idxs, est_labels=None):
         """Post processes the estimations from the algorithm, removing empty
         segments and making sure the lengths of the boundaries and labels
-        match."""
+        match. Without labels, all of them are -1."""
+        if est_labels is None:
+            est_labels = np.ones(len(est_idxs) - 1) * -1
+
         # Make sure we are using the previously input bounds, if any
         if self.in_bound_idxs is not None:
             F = self._preprocess()
@@ -139,3 +179,68 @@ class SegmenterInterface:
         est_idxs = np.asarray(est_idxs, dtype=int)
 
         return est_idxs, est_labels
+
+
+def register_algorithm(cls):
+    """Makes an algorithm available by its identifier (and its aliases).
+
+    It's called automatically when the class is defined.
+    """
+    for algo_id in (cls.algo_id, *cls.aliases):
+        previous = algorithms_registry.get(algo_id)
+        if previous is not None and previous.__module__ != cls.__module__:
+            logging.warning(
+                "The %s algorithm of %s replaces the one of %s",
+                algo_id,
+                cls.__module__,
+                previous.__module__,
+            )
+        algorithms_registry[algo_id] = cls
+
+
+def get_algorithm(algo_id, task=None):
+    """Gets the class of an algorithm.
+
+    Parameters
+    ----------
+    algo_id: str
+        Identifier of the algorithm (e.g., "foote").
+    task: class
+        Mixin that the algorithm must have (e.g., `BoundaryMixin`), or `None`.
+
+    Returns
+    -------
+    algorithm: class
+        The class of the algorithm.
+
+    Raises
+    ------
+    WrongAlgorithmID
+        If the algorithm doesn't exist, or it can't do the given task.
+    """
+    names = {
+        BoundaryMixin: "identify boundaries",
+        LabelMixin: "label segments",
+        HierarchicalMixin: "compute hierarchical segmentations",
+    }
+    try:
+        algorithm = algorithms_registry[algo_id]
+    except KeyError:
+        raise WrongAlgorithmID(
+            "Algorithm {} can not be found in msaf! The available ones are: {}".format(
+                algo_id, ", ".join(sorted(algorithms_registry))
+            )
+        ) from None
+    if task is not None and not issubclass(algorithm, task):
+        raise WrongAlgorithmID(f"Algorithm {algo_id} can not {names[task]}!")
+    return algorithm
+
+
+def get_algorithm_ids(task):
+    """Gets the identifiers of all the algorithms that have the given mixin,
+    without their aliases."""
+    return [
+        algo_id
+        for algo_id, algorithm in algorithms_registry.items()
+        if algo_id == algorithm.algo_id and issubclass(algorithm, task)
+    ]

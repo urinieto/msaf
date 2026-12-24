@@ -18,7 +18,3 @@ config_barwise = {
     "R": 4,
     "R_labels": 4,
 }
-
-algo_id = "cnmf"
-is_boundary_type = True
-is_label_type = True

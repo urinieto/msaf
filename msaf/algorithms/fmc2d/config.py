@@ -18,8 +18,3 @@ config = {
 config_barwise = {
     "2dfmc_offset": 1,
 }
-
-# Other params
-algo_id = "fmc2d"
-is_boundary_type = False
-is_label_type = True
