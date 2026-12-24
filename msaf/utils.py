@@ -284,13 +284,23 @@ def align_end_hierarchies(hier1, hier2, thres=0.5):
         hier[-1] = dur_h2
 
 
+def compile_librosa():
+    """Runs all the functions that librosa compiles to compute the features, so
+    that they're stored on disk. It takes a few seconds the first time."""
+    sr = 22050
+    noise = np.random.RandomState(0).normal(scale=0.1, size=3 * sr)
+    _, percussive = librosa.effects.hpss(noise.astype(np.float32))
+    librosa.beat.beat_track(y=percussive, sr=sr)
+
+
 def parallel_map(func, items, *args, n_jobs=1, verbose=0, **kwargs):
     """Calls a function on each item in parallel, except for the first one.
 
-    The first item is processed before starting the workers, because librosa
-    compiles some functions the first time they're called, and stores them on
-    disk. If multiple processes do this at the same time, they can corrupt the
-    stored functions, and then every later call to them crashes.
+    Before starting the workers, it compiles the functions of librosa (see
+    `compile_librosa`) and processes the first item. If multiple processes
+    compile and store the same functions at the same time, they can corrupt
+    them, and then every later call to them crashes. The first item isn't
+    enough by itself, since its features may already be saved.
 
     Parameters
     ----------
@@ -313,6 +323,8 @@ def parallel_map(func, items, *args, n_jobs=1, verbose=0, **kwargs):
     items = list(items)
     if not items:
         return []
+    if len(items) > 1 and n_jobs != 1:
+        compile_librosa()
     first = func(items[0], *args, **kwargs)
     rest = Parallel(n_jobs=n_jobs, verbose=verbose)(
         delayed(func)(item, *args, **kwargs) for item in items[1:]

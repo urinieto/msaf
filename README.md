@@ -36,6 +36,9 @@ Boundaries (F-measure of the hit rate at 3 seconds):
 | cc        | 0.594      | 0.466 | 0.593      | 0.516  | 0.32    |
 | siplca    | 0.549      | 0.428 | 0.538      | 0.473  | 0.66    |
 | vmo       | 0.437      | 0.371 | 0.452      | 0.401  | 0.58    |
+| cbm*      | 0.581      | 0.477 | 0.586      | 0.501  | 0.07    |
+
+\* `cbm` uses a row of features for each bar by default, instead of each beat. The documentation has the results of the other algorithms [with bars](https://msaf.readthedocs.io/en/latest/benchmark.html#barwise-features), which are more precise in most of the cases.
 
 Labels of the annotated boundaries (F-measure of the normalized conditional entropy scores):
 

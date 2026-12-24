@@ -1,5 +1,4 @@
 Changes
-=======
 
 v1.0.0 (unreleased)
 -------------------
@@ -9,6 +8,7 @@ v1.0.0 (unreleased)
 * `cc`, `siplca`, and `vmo` can be the default algorithms in the config
 * `hier=True` with an algorithm that doesn't support it raises an error that says so
 * `cnmf` gives the same results with the same NumPy random seed, like the other algorithms (`msaf.process` sets it when processing a single file)
+* Fixed a crash when processing several tracks in parallel right after installing MSAF, if the features of the first one were already saved
 
 v0.3.0
 ------
