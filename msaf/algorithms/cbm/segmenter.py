@@ -22,7 +22,8 @@ class Segmenter(SegmenterInterface):
 
     It finds the segmentation that maximizes, with dynamic programming, how
     homogeneous the segments are in the self-similarity matrix, with a penalty
-    that depends on their size. It was designed for barwise features.
+    that depends on their size. It was designed for barwise features, so it
+    uses them by default (`barwise=False` uses the beats instead).
 
     It only finds boundaries, and was published in:
 

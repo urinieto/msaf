@@ -87,7 +87,13 @@ def test_run_algorithms():
         for label_id in label_ids:
             print(f"bound_id: {bound_id},\tlabel_id: {label_id}")
             config = msaf.io.get_configuration(
-                feature, annot_beats, framesync, bound_id, label_id, multibeat=multibeat
+                feature,
+                annot_beats,
+                framesync,
+                bound_id,
+                label_id,
+                multibeat=multibeat,
+                barwise=False,
             )
             config["hier"] = False
             config["features"] = Features.select_features(
@@ -107,7 +113,13 @@ def test_run_algorithms():
     def _test_run_msaf(bound_id, label_id, hier=False):
         print(f"bound_id: {bound_id},\tlabel_id: {label_id}")
         config = msaf.io.get_configuration(
-            feature, annot_beats, framesync, bound_id, label_id, multibeat=multibeat
+            feature,
+            annot_beats,
+            framesync,
+            bound_id,
+            label_id,
+            multibeat=multibeat,
+            barwise=False,
         )
         config["hier"] = hier
         config["features"] = Features.select_features(

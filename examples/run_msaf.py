@@ -72,10 +72,12 @@ if __name__ == "__main__":
     )
     parser.add_argument(
         "-bw",
-        action="store_true",
+        "--barwise",
+        action=argparse.BooleanOptionalAction,
         dest="barwise",
-        help="Use barwise features (one row per bar)",
-        default=False,
+        help="Use barwise features (one row per bar). By default, only cbm "
+        "uses them",
+        default=None,
     )
     parser.add_argument(
         "-j",

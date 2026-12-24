@@ -437,10 +437,19 @@ def get_configuration(
     boundaries_id,
     labels_id,
     multibeat=False,
-    barwise=False,
+    barwise=None,
 ):
     """Gets the configuration dictionary from the current parameters of the
-    algorithms to be evaluated."""
+    algorithms to be evaluated.
+
+    If `barwise` is `None`, the barwise features are only used if they're the
+    default ones of the boundary algorithm (`default_barwise`), and no other
+    type of features is selected."""
+    if barwise is None:
+        barwise = False
+        if boundaries_id != "gt" and not framesync and not multibeat:
+            module = getattr(msaf.algorithms, boundaries_id)
+            barwise = getattr(module, "default_barwise", False)
     config = {}
     config["annot_beats"] = annot_beats
     config["feature"] = feature

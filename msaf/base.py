@@ -296,7 +296,8 @@ class Features(metaclass=MetaFeatures):
                 if downbeats is None:
                     raise FeatureTypeNotFound(
                         "Feature type %s is not valid because no annotated "
-                        "downbeats were found" % self.feat_type
+                        "downbeats were found. Use barwise=False for the "
+                        "features of each beat instead." % self.feat_type
                     )
                 self._ann_downbeats_times = downbeats
             else:

@@ -418,7 +418,7 @@ def process(
     out_sr=22050,
     multibeat=False,
     cache_dir=None,
-    barwise=False,
+    barwise=None,
 ):
     """Main process to segment a file or a collection of files.
 
@@ -467,7 +467,8 @@ def process(
         Whether to use barwise features: one row per bar, made of the features
         of `msaf.config.frames_per_bar` subdivisions of it. The downbeats are
         estimated with Beat This!, which must be installed, or read from the
-        references if `annot_beats` is `True`.
+        references if `annot_beats` is `True`. If `None`, they're only used
+        with the boundary algorithms designed for them (`cbm`).
 
     Returns
     -------
@@ -491,6 +492,8 @@ def process(
             barwise=barwise,
         )
         config["features"] = None
+    if barwise is None:
+        barwise = config.get("barwise", False)
 
     # Save multi-segment (hierarchical) configuration
     config["hier"] = hier

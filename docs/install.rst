@@ -7,7 +7,7 @@ executing the following command::
 
     pip install msaf
 
-To use the :ref:`barwise features <barwise>` without annotated beats, install MSAF with
+To use the ``cbm`` algorithm, or the :ref:`barwise features <barwise>` with any other one, without annotated beats, install MSAF with
 `Beat This! <https://github.com/CPJKU/beat_this>`_, which estimates the downbeats::
 
     pip install "msaf[downbeats]"
