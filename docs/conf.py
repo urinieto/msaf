@@ -121,6 +121,7 @@ intersphinx_mapping = {
     "matplotlib": ("https://matplotlib.org/stable/", None),
     "sklearn": ("https://scikit-learn.org/stable/", None),
 }
+intersphinx_timeout = 30  # seconds
 
 # Add any paths that contain templates here, relative to this directory.
 templates_path = ["_templates"]
