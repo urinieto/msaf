@@ -143,3 +143,19 @@ def test_process_segmentation_level():
     )
     npt.assert_array_equal(est_times, [0, 1.5, dur])
     npt.assert_array_equal(est_labels, [0, 1])
+
+
+def _pid(item, offset, scale=1):
+    return os.getpid(), (item + offset) * scale
+
+
+def test_parallel_map():
+    """The first item runs before the workers start, so that the functions that
+    librosa compiles and stores aren't written by many processes at once."""
+    pids, values = zip(*msaf.utils.parallel_map(_pid, range(6), 1, scale=2, n_jobs=2))
+    assert list(values) == [2, 4, 6, 8, 10, 12]
+    assert pids[0] == os.getpid()
+    assert os.getpid() not in pids[1:]
+
+    assert msaf.utils.parallel_map(_pid, [], 1) == []
+    assert [v for _, v in msaf.utils.parallel_map(_pid, [3], 0, n_jobs=2)] == [3]

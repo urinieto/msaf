@@ -38,7 +38,6 @@ import time
 
 import numpy as np
 import pandas as pd
-from joblib import Parallel, delayed
 
 import msaf
 from msaf import input_output as io
@@ -93,9 +92,8 @@ def run_algorithm(dataset_dir, algorithm, feature, n_jobs):
     config["features"] = None
     config["hier"] = False
     file_structs = io.get_dataset_files(dataset_dir)
-    times = Parallel(n_jobs=n_jobs)(
-        delayed(process_track)(file_struct, bounds, labels, config)
-        for file_struct in file_structs
+    times = msaf.utils.parallel_map(
+        process_track, file_structs, bounds, labels, config, n_jobs=n_jobs
     )
     track_ids = [
         os.path.splitext(os.path.basename(f.audio_file))[0] for f in file_structs
