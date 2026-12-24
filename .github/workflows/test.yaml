@@ -28,11 +28,35 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
           cache: pip
-          cache-dependency-path: setup.py
+          cache-dependency-path: pyproject.toml
 
       - name: Install package
         run: pip install -e .[tests]
 
       - name: Run unit tests
         run: pytest --cov=msaf
+        working-directory: tests
+
+  oldest-versions:
+    runs-on: ubuntu-latest
+    env:
+      UV_NO_BUILD_PACKAGE: numpy scipy scikit-learn pandas matplotlib numba llvmlite
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.10"
+
+      - name: Install the oldest allowed versions
+        run: |
+          pip install uv
+          uv pip install --system --resolution lowest-direct .
+          uv pip install --system pytest
+
+      - name: Run unit tests
+        run: pytest
         working-directory: tests

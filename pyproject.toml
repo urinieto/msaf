@@ -1,0 +1,56 @@
+[build-system]
+requires = ["setuptools >= 77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "msaf"
+description = "Python module to discover the structure of music files"
+readme = "README.md"
+license = "MIT"
+license-files = ["AUTHORS.md", "LICENSE.md"]
+authors = [{ name = "Oriol Nieto" }]
+keywords = ["audio", "music", "sound"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Multimedia :: Sound/Audio :: Analysis",
+]
+requires-python = ">= 3.10"
+dependencies = [
+    "jams >= 0.3.5",
+    "joblib >= 1.2",
+    "librosa >= 0.11",
+    "matplotlib >= 3.6",
+    "mir_eval >= 0.8",
+    "numpy >= 1.23",
+    "pandas >= 1.5",
+    "scikit-learn >= 1.2",
+    "scipy >= 1.10",
+    "vmo >= 0.3.3",
+]
+dynamic = ["version"]
+
+[project.optional-dependencies]
+docs = ["numpydoc", "sphinx >= 7.0", "sphinx-rtd-theme"]
+notebook = ["jupyter", "seaborn"]
+tests = ["pytest", "pytest-cov"]
+
+[project.urls]
+Homepage = "https://github.com/urinieto/msaf"
+Documentation = "https://msaf.readthedocs.io"
+Changelog = "https://msaf.readthedocs.io/en/latest/changelog.html"
+
+[tool.setuptools.dynamic]
+version = { attr = "msaf.version.version" }
+
+[tool.setuptools.packages.find]
+include = ["msaf*"]
+
+[tool.setuptools.package-data]
+msaf = ["algorithms/olda/models/*.npy"]

@@ -6,7 +6,6 @@ from .version import version as __version__
 __author__ = "Oriol Nieto"
 __copyright__ = "Copyright 2016, Music and Audio Research Lab (MARL)"
 __license__ = "MIT"
-__email__ = "oriol.nieto@gmail.com"
 
 # Default configuration files and environment variables
 MSAFRC_VAR = "MSAFRC"
