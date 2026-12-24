@@ -5,7 +5,6 @@ from copy import deepcopy
 
 import librosa
 import numpy as np
-from joblib import Parallel, delayed
 
 import msaf
 import msaf.algorithms as algorithms
@@ -367,7 +366,8 @@ def process_track(file_struct, boundaries_id, labels_id, config, annotator_id=0)
     """
     logging.info("Segmenting %s" % file_struct.audio_file)
 
-    # Get features
+    # Get features (without modifying the config, which other tracks may share)
+    config = dict(config)
     config["features"] = Features.select_features(
         config["feature"],
         file_struct,
@@ -518,9 +518,13 @@ def process(
         # Collection mode
         file_structs = io.get_dataset_files(in_path)
 
-        return Parallel(n_jobs=n_jobs, verbose=2)(
-            delayed(process_track)(
-                file_struct, boundaries_id, labels_id, config, annotator_id=annotator_id
-            )
-            for file_struct in file_structs[:]
+        return utils.parallel_map(
+            process_track,
+            file_structs,
+            boundaries_id,
+            labels_id,
+            config,
+            annotator_id=annotator_id,
+            n_jobs=n_jobs,
+            verbose=2,
         )

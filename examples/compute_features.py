@@ -18,7 +18,6 @@ import logging
 import os
 import time
 
-from joblib import Parallel, delayed
 
 import msaf
 from msaf.features import Features
@@ -45,9 +44,8 @@ def process(in_path, out_file, n_jobs, framesync):
         file_structs = msaf.io.get_dataset_files(in_path)
 
         # Call in parallel
-        return Parallel(n_jobs=n_jobs)(
-            delayed(compute_all_features)(file_struct, framesync)
-            for file_struct in file_structs
+        return msaf.utils.parallel_map(
+            compute_all_features, file_structs, framesync, n_jobs=n_jobs
         )
 
 

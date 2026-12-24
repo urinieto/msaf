@@ -5,6 +5,7 @@ import librosa
 import mir_eval
 import numpy as np
 import scipy.io.wavfile
+from joblib import Parallel, delayed
 
 
 def lognormalize(F, floor=0.1, min_db=-80):
@@ -281,3 +282,39 @@ def align_end_hierarchies(hier1, hier2, thres=0.5):
     # Align h1 with h2
     for hier in hier1:
         hier[-1] = dur_h2
+
+
+def parallel_map(func, items, *args, n_jobs=1, verbose=0, **kwargs):
+    """Calls a function on each item in parallel, except for the first one.
+
+    The first item is processed before starting the workers, because librosa
+    compiles some functions the first time they're called, and stores them on
+    disk. If multiple processes do this at the same time, they can corrupt the
+    stored functions, and then every later call to them crashes.
+
+    Parameters
+    ----------
+    func: function
+        Function to call, with an item as its first argument.
+    items: list
+        Items to process.
+    *args, **kwargs:
+        Other arguments of the function.
+    n_jobs: int
+        Number of processes to run in parallel.
+    verbose: int
+        Verbosity of joblib.
+
+    Returns
+    -------
+    results: list
+        The result of each item, in the same order.
+    """
+    items = list(items)
+    if not items:
+        return []
+    first = func(items[0], *args, **kwargs)
+    rest = Parallel(n_jobs=n_jobs, verbose=verbose)(
+        delayed(func)(item, *args, **kwargs) for item in items[1:]
+    )
+    return [first] + rest
