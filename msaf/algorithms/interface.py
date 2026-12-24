@@ -53,7 +53,7 @@ class SegmenterInterface:
         framesync=False,
         multibeat=False,
         features=None,
-        **config
+        **config,
     ):
         """Inits the Segmenter.
 
