@@ -12,9 +12,12 @@ from msaf.algorithms import BoundaryMixin, LabelMixin, SegmenterInterface, inter
 from msaf.exceptions import NoHierBoundaryError, WrongAlgorithmID
 
 SONG = os.path.join("fixtures", "Sargon_test", "audio", "Mindless_cut.mp3")
-EXAMPLE = os.path.join(
-    os.path.dirname(msaf.__file__), "..", "examples", "custom_segmenter.py"
-)
+# In the repository, whether MSAF is installed or not
+EXAMPLES = [
+    os.path.abspath(os.path.join(path, "..", "examples", "custom_segmenter.py"))
+    for path in (os.getcwd(), os.path.dirname(msaf.__file__))
+]
+EXAMPLE = next(filter(os.path.isfile, EXAMPLES), None)
 
 
 @pytest.fixture
@@ -103,7 +106,7 @@ def test_replacing_an_algorithm(registry, caplog):
     assert "replaces" in caplog.text
 
 
-@pytest.mark.skipif(not os.path.isfile(EXAMPLE), reason="needs the examples")
+@pytest.mark.skipif(EXAMPLE is None, reason="needs the examples")
 def test_example_in_parallel(tmp_path):
     """An algorithm defined in a script also works in the other processes."""
     (tmp_path / "audio").mkdir()
