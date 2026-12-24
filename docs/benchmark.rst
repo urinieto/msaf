@@ -3,7 +3,7 @@
 Benchmark
 =========
 
-These are the results of the algorithms in MSAF, with their default parameters and the ``pcp`` features, on four of the datasets of `msaf-data <https://github.com/urinieto/msaf-data>`_ (see :ref:`datasets`).
+These are the results of the algorithms in MSAF, with their default parameters and the ``pcp`` features (synchronized to the beats, except for ``cbm``, which uses the :ref:`barwise features <barwise>` by default), on four of the datasets of `msaf-data <https://github.com/urinieto/msaf-data>`_ (see :ref:`datasets`).
 They can help you choose an algorithm for your data, or compare a new one with the existing ones.
 
 Datasets
@@ -38,6 +38,7 @@ cnmf      0.544      0.425 0.535      0.463  1.64
 cc        0.594      0.466 0.593      0.516  0.32
 siplca    0.549      0.428 0.538      0.473  0.66
 vmo       0.437      0.371 0.452      0.401  0.58
+cbm       0.581      0.477 0.586      0.501  0.07
 ========= ========== ===== ========== ====== =======
 
 F@0.5:
@@ -53,6 +54,7 @@ cnmf      0.280      0.224 0.288      0.254
 cc        0.282      0.212 0.287      0.254
 siplca    0.308      0.248 0.314      0.285
 vmo       0.210      0.171 0.230      0.204
+cbm       0.386      0.271 0.441      0.343
 ========= ========== ===== ========== ======
 
 Labels
@@ -87,6 +89,77 @@ siplca    0.746      0.625 0.707      0.649
 vmo       0.618      0.717 0.678      0.636
 ========= ========== ===== ========== ======
 
+.. _benchmark_barwise:
+
+Barwise features
+----------------
+
+The same results with the :ref:`barwise features <barwise>` (``barwise=True``), with the downbeats estimated with Beat This!.
+``olda`` doesn't support them.
+
+Compared with the beats, most of the algorithms place the boundaries more precisely: F@0.5 is higher in all the datasets with ``sf``, ``foote``, ``cnmf``, ``cc``, and ``vmo``.
+F@3 changes less, and it's lower with ``cc`` and ``siplca``.
+The labels of ``scluster`` are better in all the datasets, and the ones of ``fmc2d``, the most accurate algorithm with the beats, are worse in most of them. The rest change less.
+
+The results on BeatlesTUT and Isophonics (which also has the Beatles) could be optimistic, since Beat This! may have been trained with some of these tracks.
+On SALAMI, 18 tracks have too few bars to be segmented, and count as a single segment.
+
+Boundaries, F@3, and seconds per track:
+
+========= ========== ===== ========== ====== =======
+Algorithm BeatlesTUT SPAM  Isophonics SALAMI Seconds
+========= ========== ===== ========== ====== =======
+cbm       0.581      0.477 0.586      0.501  0.07
+sf        0.683      0.466 0.655      0.541  0.98
+foote     0.584      0.480 0.600      0.519  0.05
+scluster  0.612      0.461 0.619      0.513  0.17
+cnmf      0.547      0.414 0.545      0.459  0.26
+cc        0.565      0.433 0.563      0.488  0.08
+siplca    0.515      0.423 0.522      0.456  0.62
+vmo       0.491      0.387 0.492      0.412  0.17
+========= ========== ===== ========== ====== =======
+
+Boundaries, F@0.5:
+
+========= ========== ===== ========== ======
+Algorithm BeatlesTUT SPAM  Isophonics SALAMI
+========= ========== ===== ========== ======
+cbm       0.386      0.271 0.441      0.343
+sf        0.389      0.251 0.397      0.325
+foote     0.379      0.278 0.409      0.347
+scluster  0.390      0.258 0.426      0.344
+cnmf      0.318      0.232 0.334      0.279
+cc        0.316      0.221 0.330      0.284
+siplca    0.280      0.231 0.320      0.273
+vmo       0.244      0.190 0.270      0.230
+========= ========== ===== ========== ======
+
+Labels, Sf, and seconds per track:
+
+========= ========== ===== ========== ====== =======
+Algorithm BeatlesTUT SPAM  Isophonics SALAMI Seconds
+========= ========== ===== ========== ====== =======
+fmc2d     0.828      0.806 0.843      0.734  0.08
+scluster  0.807      0.772 0.799      0.733  0.19
+cnmf      0.794      0.724 0.785      0.693  0.16
+cc        0.817      0.767 0.823      0.716  0.09
+siplca    0.814      0.766 0.827      0.726  0.64
+vmo       0.792      0.850 0.830      0.749  0.17
+========= ========== ===== ========== ====== =======
+
+Labels, PWF:
+
+========= ========== ===== ========== ======
+Algorithm BeatlesTUT SPAM  Isophonics SALAMI
+========= ========== ===== ========== ======
+fmc2d     0.722      0.682 0.735      0.647
+scluster  0.759      0.643 0.724      0.674
+cnmf      0.739      0.606 0.704      0.644
+cc        0.745      0.645 0.734      0.650
+siplca    0.712      0.632 0.716      0.643
+vmo       0.620      0.718 0.670      0.628
+========= ========== ===== ========== ======
+
 Speed
 -----
 
@@ -100,7 +173,8 @@ Which algorithm to use
 ----------------------
 
 For boundaries, ``sf`` is the most accurate at 3 seconds on BeatlesTUT and Isophonics, and ``olda`` on SPAM and SALAMI.
-``olda`` is also the most accurate at 0.5 seconds on all the datasets.
+``olda`` is also the most accurate at 0.5 seconds, except on Isophonics, where ``cbm`` is.
+With the barwise features, ``sf`` and ``foote`` are more precise at 0.5 seconds, and at least as accurate at 3 seconds in most of the datasets.
 ``foote`` is about 6 times faster than both, and close to them on SALAMI.
 
 For labels, ``fmc2d`` is the most accurate on all the datasets but SPAM (where ``vmo`` is), and also the fastest.
@@ -116,6 +190,8 @@ To compute them again, or on your own datasets::
 
     python examples/benchmark.py ~/datasets/BeatlesTUT ~/datasets/SPAM \
         ~/datasets/Isophonics ~/datasets/SALAMI --out results.csv --format rst
+
+With ``--barwise``, all the algorithms use the barwise features (``olda`` must be excluded, with ``--algorithms``).
 
 cnmf, cc and siplca aren't deterministic: the script uses the same random seed for every track, but their results vary by about ±0.015 with other seeds.
 

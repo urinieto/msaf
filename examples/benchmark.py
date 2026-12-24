@@ -9,6 +9,11 @@ Example:
 
     python benchmark.py ~/datasets/BeatlesTUT ~/datasets/SALAMI --out results.csv
 
+By default, each algorithm uses its default type of features: barwise for cbm,
+and beat-synchronous for the rest. Use ``--barwise`` or ``--no-barwise`` to use
+the same one for all of them (olda doesn't support the barwise ones). The
+barwise features need Beat This! (``pip install "msaf[downbeats]"``).
+
 Use ``--from-csv results.csv`` to print the tables of a previous run again, and
 ``--format rst`` to print them for the documentation.
 
@@ -52,6 +57,7 @@ ALGORITHMS = [
     "cc",
     "siplca",
     "vmo",
+    "cbm",
     "gt:fmc2d",
     "gt:scluster",
     "gt:cnmf",
@@ -85,10 +91,12 @@ def process_track(file_struct, bounds, labels, config, seed=123):
     return time.perf_counter() - start
 
 
-def run_algorithm(dataset_dir, algorithm, feature, n_jobs):
+def run_algorithm(dataset_dir, algorithm, feature, n_jobs, barwise=None):
     """Runs, times, and evaluates an algorithm on a dataset."""
     bounds, labels = parse_algorithm(algorithm)
-    config = io.get_configuration(feature, False, False, bounds, labels)
+    config = io.get_configuration(
+        feature, False, False, bounds, labels, barwise=barwise
+    )
     config["features"] = None
     config["hier"] = False
     cache_dir = os.path.join(dataset_dir, "features")
@@ -106,6 +114,7 @@ def run_algorithm(dataset_dir, algorithm, feature, n_jobs):
             boundaries_id=bounds,
             labels_id=labels,
             feature=feature,
+            barwise=barwise,
             n_jobs=n_jobs,
             out_file=os.path.join(tmp_dir, "results.csv"),
         )
@@ -190,6 +199,12 @@ def main():
         help="Algorithms to run, as boundaries or gt:labels (e.g., sf, gt:fmc2d)",
     )
     parser.add_argument("-f", "--feature", default="pcp", help="Feature to use")
+    parser.add_argument(
+        "--barwise",
+        action=argparse.BooleanOptionalAction,
+        help="Use the barwise features, or the beat-synchronous ones "
+        "(default: the default ones of each algorithm)",
+    )
     parser.add_argument("-j", "--n-jobs", type=int, default=4, help="Parallel jobs")
     parser.add_argument("-o", "--out", help="CSV file to save the per-track results")
     parser.add_argument(
@@ -217,7 +232,13 @@ def main():
             for algorithm in args.algorithms:
                 start = time.time()
                 all_results.append(
-                    run_algorithm(dataset_dir, algorithm, args.feature, args.n_jobs)
+                    run_algorithm(
+                        dataset_dir,
+                        algorithm,
+                        args.feature,
+                        args.n_jobs,
+                        barwise=args.barwise,
+                    )
                 )
                 print(f"{dataset_dir}, {algorithm}: {time.time() - start:.0f} s")
                 if args.out:
