@@ -14,6 +14,7 @@ translate_ids = {
     "cbm": "CBM",
     "cc": "CC",
     "cnmf": "C-NMF",
+    "cnn": "CNN",
     "fmc2d": "2D-FMC",
     "foote": "Ckboard",
     "levy": "CC",

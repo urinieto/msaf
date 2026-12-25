@@ -1,7 +1,11 @@
 import copy
+import functools
+import hashlib
 import os
 import subprocess
 import sys
+import threading
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
 import librosa
 import numpy as np
@@ -9,6 +13,8 @@ import pytest
 import numpy.testing as npt
 
 import msaf
+from msaf import utils
+from msaf.exceptions import WeightsDownloadError
 
 # Global vars
 audio_file = os.path.join("fixtures", "chirp.mp3")
@@ -182,3 +188,40 @@ print(parallel_map(n_compiled, [0, 1], n_jobs=2)[0])
     env["PYTHONPATH"] = os.path.dirname(os.path.dirname(msaf.__file__))
     output = subprocess.check_output([sys.executable, "-c", code], env=env, text=True)
     assert int(output) > 0
+
+
+@pytest.fixture
+def server(tmp_path):
+    """Serves the files of a directory, and returns it with its address."""
+    folder = tmp_path / "server"
+    folder.mkdir()
+    handler = functools.partial(SimpleHTTPRequestHandler, directory=str(folder))
+    httpd = ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    yield folder, f"http://127.0.0.1:{httpd.server_port}"
+    httpd.shutdown()
+    httpd.server_close()
+
+
+def test_download_weights(server, tmp_path, monkeypatch):
+    folder, address = server
+    weights = folder / "weights.npz"
+    weights.write_bytes(b"weights")
+    sha256 = hashlib.sha256(b"weights").hexdigest()
+    monkeypatch.setattr(msaf.config, "weights_dir", str(tmp_path / "saved"))
+    path = utils.download_weights(f"{address}/weights.npz", sha256)
+    assert path == str(tmp_path / "saved" / "weights.npz")
+    with open(path, "rb") as f:
+        assert f.read() == b"weights"
+
+    # It's only downloaded once
+    weights.unlink()
+    assert utils.download_weights(f"{address}/weights.npz", sha256) == path
+
+    # Files that don't exist, or that aren't the expected ones
+    with pytest.raises(WeightsDownloadError, match="other.npz from another computer"):
+        utils.download_weights(f"{address}/other.npz", sha256)
+    (folder / "other.npz").write_bytes(b"other weights")
+    with pytest.raises(ValueError, match="hash"):
+        utils.download_weights(f"{address}/other.npz", sha256)
+    assert not (tmp_path / "saved" / "other.npz").exists()

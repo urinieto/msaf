@@ -55,3 +55,7 @@ class FramePerBeatTooHigh(MSAFError):
 
 class DownbeatEstimatorNotFound(MSAFError):
     """Exception to be raised when the downbeat estimator isn't installed."""
+
+
+class WeightsDownloadError(MSAFError):
+    """Exception to be raised when the weights of a model can't be downloaded."""
