@@ -120,7 +120,14 @@ def _max_pool(x, n_times, n_bands):
     return x.reshape(shape).max(axis=(1, 3))
 
 
-def run_network(model, inputs):
+def _run_convolutions(model, x):
+    """Convolutional layers, whose output has a step for each `POOL_TIME`."""
+    x = _max_pool(_convolve(x, model["conv1"], model["conv1_bias"]), 2, 2)
+    x = _max_pool(_convolve(x, model["conv2"], model["conv2_bias"]), 4, 3)
+    return _convolve(x, model["conv3"], model["conv3_bias"])
+
+
+def run_network(model, inputs, block=4096):
     """Runs the network on a whole track.
 
     Parameters
@@ -129,6 +136,9 @@ def run_network(model, inputs):
         The parameters of the network, from `load_model`.
     inputs: np.array((B + N_BEATS - 1) * STEPS_PER_BEAT, N_BINS)
         The inputs, from `sample_beats`.
+    block: int
+        Number of steps that the convolutions process at a time, a multiple of
+        `POOL_TIME`. It only affects the memory and the speed.
 
     Returns
     -------
@@ -136,11 +146,21 @@ def run_network(model, inputs):
         The embedding of each beat, with a norm of one.
     """
     x = ((inputs - model["mean"]) / model["std"])[:, :, None]
-    # Each convolution runs once on the whole track, instead of on the window
-    # of each beat, which is four times faster
-    x = _max_pool(_convolve(x, model["conv1"], model["conv1_bias"]), 2, 2)
-    x = _max_pool(_convolve(x, model["conv2"], model["conv2_bias"]), 4, 3)
-    x = _convolve(x, model["conv3"], model["conv3_bias"])
+    # The convolutions run once on the whole track, instead of on the window of
+    # each beat, which is four times faster. They run in blocks to save memory,
+    # with the steps around them that affect their output
+    margin = sum(
+        model[name].shape[-1] // 2 * pooled
+        for name, pooled in (("conv1", 1), ("conv2", 2), ("conv3", POOL_TIME))
+    )
+    margin = -(-margin // POOL_TIME) * POOL_TIME
+    blocks = []
+    for start in range(0, len(x), block):
+        first = max(0, start - margin)
+        out = _run_convolutions(model, x[first : start + block + margin])
+        begin = (start - first) // POOL_TIME
+        blocks.append(out[begin : begin + block // POOL_TIME].copy())
+    x = np.concatenate(blocks)
 
     # The dense layers see the beats around each one
     hop = STEPS_PER_BEAT // POOL_TIME
