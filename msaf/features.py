@@ -13,6 +13,7 @@ Here is a list of all the available features:
     PCP
     Tonnetz
     Tempogram
+    StructuralEmbs
     Features
 """
 
@@ -21,6 +22,7 @@ import numpy as np
 
 from msaf import config
 from msaf.base import Features
+from msaf.structuralembs import WEIGHTS_FILE, compute_embeddings
 from msaf.exceptions import FeatureParamsError
 
 
@@ -627,3 +629,80 @@ class Tempogram(Features):
             hop_length=self.hop_length,
             win_length=self.win_length,
         ).T
+
+
+class StructuralEmbs(Features):
+    """This class contains the embeddings of a neural network that learned,
+    without any annotations, that beats that are close to each other should be
+    similar, and the ones that are far away should be different.
+
+    They're based on:
+
+    McCallum, M. C. (2019). Unsupervised Learning of Deep Features for Music
+    Segmentation. In Proc. of the IEEE International Conference on Acoustics,
+    Speech and Signal Processing (pp. 346-350). https://arxiv.org/abs/2108.12955
+
+    There's an embedding for each beat, which describes the four beats around
+    it. The frames between two beats are interpolated.
+
+    The weights of the network are downloaded the first time they're needed.
+    """
+
+    def __init__(
+        self,
+        file_struct,
+        feat_type,
+        sr=config.sample_rate,
+        hop_length=config.hop_size,
+        frames_per_beat=config.frames_per_beat,
+    ):
+        """Constructor of the class.
+
+        Parameters
+        ----------
+        file_struct: `msaf.input_output.FileStruct`
+            Object containing the file paths from where to extract/read
+            the features.
+        feat_type: `FeatureTypes`
+            Enum containing the type of features.
+        sr: int > 0
+            Sampling rate for the analysis.
+        hop_length: int > 0
+            Hop size in frames for the analysis.
+        frames_per_beat: int
+            The number of frames to compute when using multibeat
+        """
+        # Init the parent
+        super().__init__(
+            file_struct=file_struct,
+            sr=sr,
+            hop_length=hop_length,
+            feat_type=feat_type,
+            frames_per_beat=frames_per_beat,
+        )
+        # Saved with the features, so that they're computed again if it changes
+        self.weights_file = WEIGHTS_FILE
+
+    @classmethod
+    def get_id(cls):
+        """Identifier of these features."""
+        return "structuralembs"
+
+    def compute_features(self):
+        """Actual implementation of the features.
+
+        Returns
+        -------
+        embeddings: np.array(N, F)
+            The features, each row representing a feature vector for a give
+            time frame/beat.
+        """
+        beat_times, _ = self.estimate_beats()
+        embeddings, times = compute_embeddings(self._audio, self.sr, beat_times)
+        n_frames = 1 + len(self._audio) // self.hop_length
+        frame_times = librosa.frames_to_time(
+            np.arange(n_frames), sr=self.sr, hop_length=self.hop_length
+        )
+        return np.stack(
+            [np.interp(frame_times, times, x) for x in embeddings.T], axis=1
+        )
