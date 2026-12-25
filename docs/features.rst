@@ -56,6 +56,24 @@ The algorithms have different default parameters with these features, since thei
 They can be found in the ``config_barwise`` dictionary of the ``config.py`` file of each algorithm.
 ``olda`` doesn't support them, because it uses a pre-trained transform.
 
+.. _embeddings:
+
+Embeddings
+----------
+
+The embeddings are the output of a neural network. For now, there is one type of them, ``structembs``, which are trained to find the structure of the songs::
+
+    msaf.process(audio_file, boundaries_id="foote", feature="structembs")
+
+They're based on the ones of `McCallum (2019) <https://arxiv.org/abs/2108.12955>`_.
+The network learned, without any annotations, that the beats that are close to each other in a song should be similar, and the ones that are far away should be different.
+We trained it with 912 songs of the `Harmonix set <https://github.com/urinieto/harmonixset>`_. See the :ref:`benchmark <benchmark_embeddings>` for the results of the algorithms with these features.
+
+There's an embedding of 128 dimensions for each beat, which describes the four beats around it.
+The algorithms can use them as any other features, except ``olda`` and ``scluster``, which always use their own ones, and ``cnn``, which analyzes the audio.
+
+The weights of the network (15 MB) are downloaded the first time that they're used (see :doc:`install` to use them without an internet connection).
+
 Features JSON Files
 -------------------
 
