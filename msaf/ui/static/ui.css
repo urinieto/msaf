@@ -68,7 +68,7 @@ canvas { display: block; width: 100%; height: 100%; }
 #similarity-name p, #similarity-name label { color: var(--ink-2); font-size: 12px; }
 #similarity-name select { max-width: 100%; }
 #grid { position: absolute; inset: 0; pointer-events: none; }
-#grid i { position: absolute; background: var(--c2); opacity: .8; }
+#grid i { position: absolute; background: #fff; opacity: .7; }
 .loading > :not(.loader), .loading > #lanes > * { opacity: .25; }
 .loader { display: none; position: absolute; left: 0; right: 0; top: 90px; z-index: 1; flex-direction: column; align-items: center; gap: 14px; font-size: 16px; font-weight: 600; }
 .loading > .loader { display: flex; }
@@ -80,7 +80,7 @@ canvas { display: block; width: 100%; height: 100%; }
 @keyframes spin { to { transform: rotate(1turn); } }
 @media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 4s; } }
 #overlay { position: absolute; top: 8px; bottom: 16px; left: var(--name); right: 16px; pointer-events: none; }
-#playhead, #cursor { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--ink); }
+#playhead, #cursor { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--ink); box-shadow: 0 0 0 1px var(--surface); }
 #cursor { width: 1px; background: var(--ink-2); }
 #tooltip { position: fixed; z-index: 2; pointer-events: none; padding: 6px 9px; border-radius: 6px; background: var(--ink); color: var(--surface); font-size: 12px; }
 #tooltip strong { display: block; font-size: 13px; }

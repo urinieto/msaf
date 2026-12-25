@@ -332,25 +332,29 @@ async function loadSimilarity() {
   $("similarity").classList.remove("loading");
 }
 
+/* Evenly spaced colors of the viridis colormap */
+const VIRIDIS = ["440154", "481a6c", "472f7d", "414487", "39568c", "31688e", "2a788e", "23888e",
+  "1f988b", "22a884", "35b779", "54c568", "7ad151", "a5db36", "d2e21b", "fde725"]
+  .map((hex) => [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16)));
+
 function drawSimilarity() {
   if (!song?.similarity) return;
-  const parse = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
-  const from = parse(color("--surface")), to = parse(color("--ink"));
-  $("points").textContent = from[0] > to[0] ? "Dark" : "Bright";
   const n = Math.sqrt(song.similarity.length);
   const canvas = $("similarity").querySelector("canvas");
   canvas.width = canvas.height = n;
   const image = new ImageData(n, n);
   song.similarity.forEach((value, i) => {
-    const weight = (value / 255) ** 1.5;
-    for (let c = 0; c < 3; c++) image.data[4 * i + c] = from[c] + (to[c] - from[c]) * weight;
+    const position = (value / 255) ** 1.5 * (VIRIDIS.length - 1);
+    const step = Math.min(Math.floor(position), VIRIDIS.length - 2);
+    const from = VIRIDIS[step], to = VIRIDIS[step + 1];
+    for (let c = 0; c < 3; c++) image.data[4 * i + c] = from[c] + (to[c] - from[c]) * (position - step);
     image.data[4 * i + 3] = 255;
   });
   canvas.getContext("2d").putImageData(image, 0, 0);
 }
 
 function drawGrid() {
-  $("shown").textContent = shown ? `The orange lines are the boundaries of ${shown.title}.` : "";
+  $("shown").textContent = shown ? `The white lines are the boundaries of ${shown.title}.` : "";
   const visible = shown && song?.similarity;
   $("grid").replaceChildren(...(visible ? shown.segments.slice(1) : []).flatMap(({ start }) => {
     const row = element("i"), column = element("i");
@@ -476,6 +480,6 @@ document.addEventListener("drop", (event) => {
   addSongs([...event.dataTransfer.files]);
 });
 new ResizeObserver(drawWave).observe($("wave"));
-matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { drawWave(); drawSimilarity(); });
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", drawWave);
 
 start();
