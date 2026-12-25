@@ -26,6 +26,7 @@ AddConfigVar(
         "cbm",
         "cc",
         "cnmf",
+        "cnn",
         "foote",
         "olda",
         "scluster",
@@ -78,6 +79,12 @@ AddConfigVar(
     "cache_dir",
     "Directory where the features are saved, so that they're only computed "
     "once for each audio file. Empty to not save them.",
+    StrParam(""),
+)
+AddConfigVar(
+    "weights_dir",
+    "Directory where the weights of the models (e.g., cnn) are downloaded. "
+    "Empty to use the cache directory of the user.",
     StrParam(""),
 )
 
