@@ -40,6 +40,9 @@ FeatureTypes = Enum(
     "est_barwise ann_barwise",
 )
 
+# Shorter signals are padded with silence to estimate their beats, in seconds
+MIN_BEAT_TRACKING_DUR = 4
+
 # All available features
 features_registry = {}
 
@@ -148,6 +151,29 @@ class Features(metaclass=MetaFeatures):
             lambda: librosa.effects.hpss(self._audio),
         )
 
+    def _track_beats(self):
+        """Runs the beat tracker of librosa on the percussive signal.
+
+        librosa fails if the signal is shorter than two beats, so the short
+        ones are padded with silence.
+
+        Returns
+        -------
+        tempo: float or np.array
+            Estimated tempo.
+        frames: np.array
+            Frame indices of the beats, all of them inside the original signal.
+        """
+        y = self._audio_percussive
+        n_frames = 1 + len(y) // self.hop_length
+        min_samples = int(MIN_BEAT_TRACKING_DUR * self.sr)
+        if len(y) < min_samples:
+            y = librosa.util.fix_length(y, size=min_samples)
+        tempo, frames = librosa.beat.beat_track(
+            y=y, sr=self.sr, hop_length=self.hop_length
+        )
+        return tempo, frames[frames < n_frames]
+
     def estimate_beats(self):
         """Estimates the beats using librosa.
 
@@ -165,9 +191,7 @@ class Features(metaclass=MetaFeatures):
         # Compute beats
         tempo, frames = self.file_struct.remember(
             ("beats", self.file_struct.audio_file, self.sr, self.hop_length),
-            lambda: librosa.beat.beat_track(
-                y=self._audio_percussive, sr=self.sr, hop_length=self.hop_length
-            ),
+            self._track_beats,
         )
 
         # To times
