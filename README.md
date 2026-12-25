@@ -2,8 +2,8 @@
 
 A Python framework to analyze music structure.
 
-[![PyPI version](https://badge.fury.io/py/msaf.svg)](https://badge.fury.io/py/msaf)
-[![GitHub license](https://img.shields.io/badge/license-MIT-blue.svg)](https://raw.githubusercontent.com/urinieto/msaf/master/LICENSE.md)
+[![PyPI version](https://img.shields.io/pypi/v/msaf)](https://pypi.org/project/msaf/)
+[![GitHub license](https://img.shields.io/badge/license-MIT-blue.svg)](https://raw.githubusercontent.com/urinieto/msaf/main/LICENSE.md)
 [![Build Status](https://github.com/urinieto/msaf/actions/workflows/test.yaml/badge.svg)](https://github.com/urinieto/msaf/actions/workflows/test.yaml)
 [![Coverage Status](https://coveralls.io/repos/github/urinieto/msaf/badge.svg?branch=main)](https://coveralls.io/github/urinieto/msaf?branch=main)
 [![Documentation Status](https://readthedocs.org/projects/msaf/badge/?version=latest)](https://msaf.readthedocs.io/en/latest/?badge=latest)
