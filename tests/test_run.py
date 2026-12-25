@@ -6,6 +6,7 @@ import matplotlib
 import matplotlib.style
 import numpy as np
 import numpy.testing as npt
+import soundfile
 from pytest import mark, raises
 
 import msaf
@@ -358,3 +359,20 @@ def test_run_flat_beatsync_times():
     npt.assert_array_equal(
         est_times[1:-1], np.union1d(frame_times[1], frame_times[est_idxs[1:-1]])
     )
+
+
+@mark.parametrize("dur", [0.2, 1, 3])
+def test_very_short_audio(tmp_path, dur):
+    """librosa can't track the beats of signals shorter than two beats."""
+    sr = 22050
+    audio = 0.1 * np.random.RandomState(0).randn(int(dur * sr))
+    short_file = str(tmp_path / "short.wav")
+    soundfile.write(short_file, audio, sr)
+    est_times, est_labels = msaf.run.process(short_file, boundaries_id="foote")
+    npt.assert_allclose(est_times, [0, dur], atol=0.01)
+    assert len(est_labels) == 1
+
+    # The beats must be inside the signal
+    pcp = Features.select_features("pcp", msaf.io.FileStruct(short_file), False, False)
+    pcp.features
+    assert np.all(pcp._est_beats_times <= dur)
