@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MSAF</title>
+<link rel="stylesheet" href="ui.css">
+<link rel="icon" href="data:,">
+</head>
+<body>
+<header>
+  <h1>MSAF</h1>
+  <label class="song" id="song-label" hidden>Song <select id="song"></select></label>
+  <label class="button" tabindex="0" id="add-label">Add songs<input type="file" id="add" accept="audio/*,.flac,.ogg,.aif,.aiff" multiple></label>
+  <span id="version"></span>
+</header>
+
+<main>
+  <p id="error" role="alert" hidden></p>
+  <section id="empty">
+    <h2>Drop a song here</h2>
+    <p>Or choose it with “Add songs”. MSAF will find its sections. The song stays on this computer.</p>
+  </section>
+
+  <div id="work" hidden>
+    <form id="run">
+      <label>Boundaries <select id="boundaries"></select></label>
+      <label>Labels <select id="labels"></select></label>
+      <label>Features <select id="feature"></select></label>
+      <label>One frame per <select id="sync">
+        <option value="default">Default</option>
+        <option value="beat">Beat</option>
+        <option value="bar">Bar</option>
+      </select></label>
+      <button class="primary" id="run-button">Find sections</button>
+      <span id="status" role="status"></span>
+    </form>
+
+    <div id="player">
+      <button id="play" aria-label="Play">Play</button>
+      <span id="time">0:00</span>
+      <label class="check"><input type="checkbox" id="clicks"> Click at the boundaries</label>
+      <label class="check" id="reference-label" hidden>Compare with <select id="reference"></select></label>
+      <audio id="audio" preload="auto"></audio>
+    </div>
+
+    <div id="timeline">
+      <div class="name"></div><div class="track" id="ruler"></div>
+      <div class="name">Song</div>
+      <div class="track" id="wave" role="slider" tabindex="0" aria-label="Position in the song" aria-valuemin="0"><canvas></canvas></div>
+      <div id="lanes"></div>
+      <div class="name" id="similarity-name">
+        <strong>Self-similarity</strong>
+        <label>Features <select id="similarity-feature"></select></label>
+        <p><span id="points">Dark</span> points are moments that sound alike. Sections look like blocks, and repetitions like diagonal lines.</p>
+        <p id="shown"></p>
+      </div>
+      <div class="track" id="similarity"><canvas></canvas><div id="grid"></div></div>
+      <div id="overlay" aria-hidden="true"><div id="playhead"></div><div id="cursor" hidden></div></div>
+    </div>
+  </div>
+</main>
+<div id="tooltip" hidden></div>
+<script src="ui.js"></script>
+</body>
+</html>

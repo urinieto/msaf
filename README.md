@@ -46,6 +46,12 @@ This prints the start and the end of each segment, in seconds, and its label. Si
 
 To listen to the result, add `sonify_bounds=True`: it writes the song with a click on each boundary to `out_bounds.wav`.
 
+To listen to a song, see its structure, and compare algorithms in your browser:
+
+```bash
+msaf ui song.mp3
+```
+
 The [tutorial](https://msaf.readthedocs.io/en/latest/tutorial.html) explains how to use other [algorithms](https://msaf.readthedocs.io/en/latest/algorithms.html) and [features](https://msaf.readthedocs.io/en/latest/features.html), process whole datasets, and evaluate the results.
 
 ## Benchmark ##

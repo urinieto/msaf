@@ -1,0 +1,46 @@
+.. _ui:
+
+Visualizer
+==========
+
+MSAF has a web page to listen to songs, see their structure, and compare algorithms::
+
+    msaf ui song.mp3
+
+It opens in your browser, but it runs on your computer: the songs never leave it.
+You can give it multiple songs, folders, or a whole dataset, or nothing at all, and add the songs from the page::
+
+    msaf ui my_songs/ another_song.wav
+    msaf ui
+
+To stop it, press Ctrl+C in the terminal.
+
+Comparing Algorithms
+--------------------
+
+Choose the algorithms and the :ref:`features <features>`, and click on *Find sections*.
+Each result is a new row, so that they're easy to compare.
+The sections with the same label have the same color, and the colors of the different rows are matched, since the labels of the algorithms are arbitrary.
+
+Click on a section to listen to it.
+With *Click at the boundaries*, there's a click at each boundary of the selected row (click on the name of another one to select it).
+The space bar plays and pauses the song, and the arrows move 5 seconds.
+
+If the song is in a :ref:`dataset <datasets>`, the first row has its annotated sections, and the others have their scores (see :ref:`eval`): the F-measure of the boundaries at 3 and 0.5 seconds (F@3 and F@0.5), and the ones of the labels (PWF and Sf).
+
+The results aren't saved, unlike the ones of ``msaf.process``.
+To save them, use the *CSV* or *JAMS* links of each row.
+
+Self-Similarity
+---------------
+
+The square below compares each moment of the song with all the others, using the selected features.
+The sections with a homogeneous sound look like blocks, and the ones that repeat look like diagonal lines.
+The lines on top are the boundaries of the selected row.
+
+Options
+-------
+
+* ``--port``: port of the page. By default, it's a free one.
+* ``--no-browser``: don't open the browser, only print the address.
+* ``--cache-dir``: folder to save the features, so that opening the same songs again is faster.
