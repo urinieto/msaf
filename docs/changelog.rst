@@ -10,6 +10,8 @@ v1.0.0 (unreleased)
 * `cnmf` gives the same results with the same NumPy random seed, like the other algorithms (`msaf.process` sets it when processing a single file)
 * Fixed a crash when processing several tracks in parallel right after installing MSAF, if the features of the first one were already saved
 * NumPy 1.24 or later is needed: the matrix products of NumPy 1.23 are wrong on some recent Intel processors (Xeon 6), and so were the results of the algorithms
+* Fixed `plotting.plot_boundaries` and `plotting.plot_labels`, which failed with most of the algorithms, without `algo_ids`, and when all the segments had the same label
+* Removed code that no longer worked: the `dirichlet` option of `fmc2d` (it needs a class that scikit-learn removed) and `plotting.plot_tree` (it needs a class that mir_eval removed)
 
 v0.3.0
 ------

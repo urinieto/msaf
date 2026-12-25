@@ -55,3 +55,13 @@ include = ["msaf*"]
 
 [tool.setuptools.package-data]
 msaf = ["algorithms/olda/models/*.npy"]
+
+[tool.coverage.report]
+omit = [
+    # Third-party library
+    "*/pymf/*",
+    # Scripts and class to train OLDA, not used by MSAF
+    "*/olda/fit_olda_model.py",
+    "*/olda/make_train.py",
+    "*/olda/OLDA.py",
+]

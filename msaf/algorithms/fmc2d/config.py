@@ -4,7 +4,6 @@ import numpy as np
 
 # 2D-FMC Params
 config = {
-    "dirichlet": False,
     "xmeans": False,
     "k": 6,  # Number of unique labels
     "2dfmc_offset": 4,  # Number of frames to ignore in the beginning and end of each segment

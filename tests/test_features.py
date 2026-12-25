@@ -13,7 +13,12 @@ from pytest import raises
 # Msaf imports
 import msaf
 from msaf.base import FeatureTypes
-from msaf.exceptions import FeatureParamsError, FeatureTypeNotFound, NoAudioFileError
+from msaf.exceptions import (
+    FeatureParamsError,
+    FeaturesNotFound,
+    FeatureTypeNotFound,
+    NoAudioFileError,
+)
 from msaf.features import CQT, MFCC, PCP, Features, LogMel, Mel, Tempogram, Tonnetz
 from msaf.input_output import FileStruct
 
@@ -585,3 +590,28 @@ def test_log_mel_beatsync(song):
     log_mel = LogMel(fs, FeatureTypes.framesync).features
     mel = Mel(fs, FeatureTypes.framesync).features
     assert np.allclose(log_mel, librosa.power_to_db(mel))
+
+
+def test_wrong_ann_multibeat_features():
+    """Multibeat features of annotated beats, when there aren't any."""
+    my_file_struct = FileStruct(os.path.join("fixtures", "chirp.mp3"))
+    my_file_struct.ref_file = os.path.join("fixtures", "no_references.jams")
+    pcp = PCP(my_file_struct, FeatureTypes.ann_multibeat, sr=11025)
+    with raises(FeatureTypeNotFound, match="no annotated beats"):
+        pcp.features
+
+
+def test_select_unknown_features():
+    my_file_struct = FileStruct(os.path.join("fixtures", "chirp.mp3"))
+    with raises(FeaturesNotFound, match="caca"):
+        Features.select_features("caca", my_file_struct, False, True)
+
+
+def test_features_with_unhashable_parameters(song):
+    """They're computed again, as they can't be compared."""
+    pcp = PCP(FileStruct(song), FeatureTypes.framesync)
+    pcp.some_array = [1, 2]
+    calls = []
+    for _ in range(2):
+        pcp._remember_features(lambda: calls.append(1))
+    assert len(calls) == 2

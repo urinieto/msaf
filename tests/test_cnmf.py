@@ -6,7 +6,7 @@ import numpy.testing as npt
 import pytest
 
 from msaf.algorithms.cnmf import Segmenter, config
-from msaf.algorithms.cnmf.segmenter import cnmf, get_norm_type
+from msaf.algorithms.cnmf.segmenter import cnmf, compute_labels, get_norm_type
 from msaf.input_output import FileStruct
 
 
@@ -55,3 +55,14 @@ def test_reproducible():
     for F, G in factors[1:]:
         npt.assert_array_equal(F, factors[0][0])
         npt.assert_array_equal(G, factors[0][1])
+
+
+def test_labels_of_a_repeated_section():
+    """Same label for the same section, and a new one for the empty segments."""
+    np.random.seed(0)
+    A, B = np.eye(12)[[0, 5]]
+    X = np.repeat([A, B, A], 40, axis=0) + np.random.random((120, 12)) * 0.01
+    labels = compute_labels(X.T, 2, 9, [0, 40, 80, 80, 119])
+    assert labels[0] == labels[3] != labels[1]
+    assert labels[2] == max(labels)
+    assert len(labels) == 4

@@ -1,8 +1,6 @@
 # CREATED:2013-08-22 12:20:01 by Brian McFee <brm2132@columbia.edu>
 """Music segmentation using timbre, pitch, repetition and time."""
-import argparse
 import logging
-import sys
 
 import librosa
 import numpy as np
@@ -219,28 +217,6 @@ def get_segments(X, kmin=8, kmax=32):
             break
 
     return S_best
-
-
-def process_arguments():
-    parser = argparse.ArgumentParser(description="Music segmentation")
-
-    parser.add_argument(
-        "-t",
-        "--transform",
-        dest="transform",
-        required=False,
-        type=str,
-        help="npy file containing the linear projection",
-        default=None,
-    )
-
-    parser.add_argument("input_song", action="store", help="path to input audio data")
-
-    parser.add_argument(
-        "output_file", action="store", help="path to output segment file"
-    )
-
-    return vars(parser.parse_args(sys.argv[1:]))
 
 
 def load_transform(transform_file):

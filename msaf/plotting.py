@@ -4,22 +4,38 @@ MSAF."""
 import logging
 import os
 
+import jams
 import mir_eval
 import numpy as np
 
 from msaf import io, utils
 
 translate_ids = {
-    "2dfmc": "2D-FMC",
-    "cnmf3": "C-NMF",
+    "cbm": "CBM",
+    "cc": "CC",
+    "cnmf": "C-NMF",
+    "fmc2d": "2D-FMC",
     "foote": "Ckboard",
     "levy": "CC",
-    "cc": "CC",
     "olda": "OLDA",
-    "serra": "SF",
+    "scluster": "SCluster",
     "sf": "SF",
     "siplca": "SI-PLCA",
+    "vmo": "VMO",
 }
+
+
+def _get_algo_names(algo_ids, est_file, id_type):
+    """Names of the algorithms to plot, preceded by the one of the references.
+
+    If `algo_ids` is `None`, they're the ones of the estimations in `est_file`,
+    in the same order. `id_type` is either "boundaries_id" or "labels_id".
+    """
+    if algo_ids is None:
+        jam = jams.load(est_file, validate=False)
+        algo_ids = [ann.sandbox[id_type] for ann in jam.annotations]
+    # The algorithms of the users don't have a shorter name
+    return ["GT"] + [translate_ids.get(algo_id, algo_id) for algo_id in algo_ids]
 
 
 def _plot_formatting(title, est_file, algo_ids, last_bound, N, output_file):
@@ -50,9 +66,9 @@ def plot_boundaries(
     ----------
     all_boundaries: list
         A list of np.arrays containing the times of the boundaries, one array
-        for each algorithm.
+        for each algorithm, preceded by the references.
     est_file: str
-        Path to the estimated file (JSON file)
+        Path to the estimated file (JAMS file)
     algo_ids : list
         List of algorithm ids to to read boundaries from.
         If None, all algorithm ids are read.
@@ -62,13 +78,7 @@ def plot_boundaries(
     import matplotlib.pyplot as plt
 
     N = len(all_boundaries)  # Number of lists of boundaries
-    if algo_ids is None:
-        algo_ids = io.get_algo_ids(est_file)
-
-    # Translate ids
-    for i, algo_id in enumerate(algo_ids):
-        algo_ids[i] = translate_ids[algo_id]
-    algo_ids = ["GT"] + algo_ids
+    algo_ids = _get_algo_names(algo_ids, est_file, "boundaries_id")
 
     figsize = (6, 4)
     plt.figure(1, figsize=figsize, dpi=120, facecolor="w", edgecolor="k")
@@ -93,11 +103,11 @@ def plot_labels(
     ----------
     all_labels: list
         A list of np.arrays containing the labels of the boundaries, one array
-        for each algorithm.
+        for each algorithm, preceded by the references.
     gt_times: np.array
         Array with the ground truth boundaries.
     est_file: str
-        Path to the estimated file (JSON file)
+        Path to the estimated file (JAMS file)
     algo_ids : list
         List of algorithm ids to to read boundaries from.
         If None, all algorithm ids are read.
@@ -107,21 +117,14 @@ def plot_labels(
     import matplotlib.pyplot as plt
 
     N = len(all_labels)  # Number of lists of labels
-    if algo_ids is None:
-        algo_ids = io.get_algo_ids(est_file)
-
-    # Translate ids
-    for i, algo_id in enumerate(algo_ids):
-        algo_ids[i] = translate_ids[algo_id]
-    algo_ids = ["GT"] + algo_ids
+    algo_ids = _get_algo_names(algo_ids, est_file, "labels_id")
 
     # Index the labels to normalize them
-    for i, labels in enumerate(all_labels):
-        all_labels[i] = mir_eval.util.index_labels(labels)[0]
+    all_labels = [mir_eval.util.index_labels(labels)[0] for labels in all_labels]
 
     # Get color map
     cm = plt.get_cmap("gist_rainbow")
-    max_label = max(max(labels) for labels in all_labels)
+    max_label = max(1, max(max(labels) for labels in all_labels))
 
     # To intervals
     gt_inters = utils.times_to_intervals(gt_times)
@@ -187,12 +190,11 @@ def plot_one_track(
     N = len(all_boundaries)
 
     # Index the labels to normalize them
-    for i, labels in enumerate(all_labels):
-        all_labels[i] = mir_eval.util.index_labels(labels)[0]
+    all_labels = [mir_eval.util.index_labels(labels)[0] for labels in all_labels]
 
     # Get color map
     cm = plt.get_cmap("gist_rainbow")
-    max_label = max(max(labels) for labels in all_labels)
+    max_label = max(1, max(max(labels) for labels in all_labels))
 
     figsize = (8, 4)
     plt.figure(1, figsize=figsize, dpi=120, facecolor="w", edgecolor="k")
@@ -225,66 +227,3 @@ def plot_one_track(
         N,
         None,
     )
-
-
-def plot_tree(T, res=None, title=None, cmap_id="Pastel2"):
-    """Plots a given tree, containing hierarchical segmentation.
-
-    Parameters
-    ----------
-    T: mir_eval.segment.tree
-        A tree object containing the hierarchical segmentation.
-    res: float
-        Frame-rate resolution of the tree (None to use seconds).
-    title: str
-        Title for the plot. `None` for no title.
-    cmap_id: str
-        Color Map ID
-    """
-    import matplotlib.pyplot as plt
-
-    def round_time(t, res=0.1):
-        v = int(t / float(res)) * res
-        return v
-
-    # Get color map
-    cmap = plt.get_cmap(cmap_id)
-
-    # Get segments by level
-    level_bounds = []
-    for level in T.levels:
-        if level == "root":
-            continue
-        segments = T.get_segments_in_level(level)
-        level_bounds.append(segments)
-
-    # Plot axvspans for each segment
-    B = float(len(level_bounds))
-    # plt.figure(figsize=figsize)
-    for i, segments in enumerate(level_bounds):
-        labels = utils.segment_labels_to_floats(segments)
-        for segment, label in zip(segments, labels):
-            # print i, label, cmap(label)
-            if res is None:
-                start = segment.start
-                end = segment.end
-                xlabel = "Time (seconds)"
-            else:
-                start = int(round_time(segment.start, res=res) / res)
-                end = int(round_time(segment.end, res=res) / res)
-                xlabel = "Time (frames)"
-            plt.axvspan(
-                start,
-                end,
-                ymax=(len(level_bounds) - i) / B,
-                ymin=(len(level_bounds) - i - 1) / B,
-                facecolor=cmap(label),
-            )
-
-    # Plot labels
-    L = float(len(T.levels) - 1)
-    plt.yticks(np.linspace(0, (L - 1) / L, num=L) + 1 / L / 2.0, T.levels[1:][::-1])
-    plt.xlabel(xlabel)
-    if title is not None:
-        plt.title(title)
-    plt.gca().set_xlim([0, end])

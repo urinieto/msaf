@@ -2,7 +2,6 @@ import logging
 
 import numpy as np
 import scipy.cluster.vq as vq
-from sklearn import mixture
 from sklearn.cluster import KMeans
 
 import msaf.utils as U
@@ -113,7 +112,7 @@ def compute_labels_kmeans(fmcs, k):
     return kmeans.labels_
 
 
-def compute_similarity(F, bound_idxs, dirichlet=False, xmeans=False, k=5, offset=4):
+def compute_similarity(F, bound_idxs, xmeans=False, k=5, offset=4):
     """Main function to compute the segment similarity of file file_struct.
 
     Parameters
@@ -122,12 +121,10 @@ def compute_similarity(F, bound_idxs, dirichlet=False, xmeans=False, k=5, offset
         Matrix containing one feature vector per row.
     bound_idxs: np.ndarray
         Array with the indices of the segment boundaries.
-    dirichlet: boolean
-        Whether to use the dirichlet estimator of the number of unique labels.
     xmeans: boolean
         Whether to use the xmeans estimator of the number of unique labels.
     k: int > 0
-        If the other two predictors are `False`, use fixed number of labels.
+        If `xmeans` is `False`, use fixed number of labels.
     offset: int >= 0
         Number of frames to ignore from beginning and end of each segment.
 
@@ -145,20 +142,8 @@ def compute_similarity(F, bound_idxs, dirichlet=False, xmeans=False, k=5, offset
         return np.arange(len(bound_idxs) - 1)
 
     # Compute the labels using kmeans
-    if dirichlet:
-        k_init = np.min([fmcs.shape[0], k])
-        # Only compute the dirichlet method if the fmc shape is small enough
-        if fmcs.shape[1] > 500:
-            labels_est = compute_labels_kmeans(fmcs, k=k)
-        else:
-            dpgmm = mixture.DPGMM(n_components=k_init, covariance_type="full")
-            # dpgmm = mixture.VBGMM(n_components=k_init, covariance_type='full')
-            dpgmm.fit(fmcs)
-            k = len(dpgmm.means_)
-            labels_est = dpgmm.predict(fmcs)
-            # print("Estimated with Dirichlet Process:", k)
     if xmeans:
-        xm = XMeans(fmcs, plot=False)
+        xm = XMeans(fmcs)
         k = xm.estimate_K_knee(th=0.01, maxK=8)
         labels_est = compute_labels_kmeans(fmcs, k=k)
         # print("Estimated with Xmeans:", k)
@@ -207,7 +192,6 @@ class Segmenter(LabelMixin, SegmenterInterface):
         est_labels = compute_similarity(
             F,
             self.in_bound_idxs,
-            dirichlet=self.config["dirichlet"],
             xmeans=self.config["xmeans"],
             k=self.config["k"],
             offset=self.config["2dfmc_offset"],

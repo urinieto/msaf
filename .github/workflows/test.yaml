@@ -34,8 +34,20 @@ jobs:
         run: pip install -e .[tests]
 
       - name: Run unit tests
-        run: pytest --cov=msaf
+        run: pytest --cov=msaf --cov-config=../pyproject.toml --cov-report=term-missing:skip-covered --cov-report=lcov
         working-directory: tests
+
+      - name: Use paths relative to the repository in the coverage report
+        if: matrix.python-version == '3.13'
+        run: sed -i "s#^SF:$GITHUB_WORKSPACE/#SF:#" tests/coverage.lcov
+
+      - name: Update the coverage badge
+        if: matrix.python-version == '3.13'
+        uses: coverallsapp/github-action@v2
+        with:
+          file: tests/coverage.lcov
+          format: lcov
+          fail-on-error: false
 
   oldest-versions:
     runs-on: ubuntu-latest

@@ -3,26 +3,16 @@
 A bunch of it is basically shamefully copy pasted from the almighty
 theano.
 """
-
-try:
-    from configparser import (
-        ConfigParser,
-        InterpolationError,
-        NoOptionError,
-        NoSectionError,
-    )
-except ImportError:
-    from configparser import (
-        ConfigParser,
-        NoOptionError,
-        NoSectionError,
-        InterpolationError,
-    )
-
 import os
 import shlex
 import sys
 import warnings
+from configparser import (
+    ConfigParser,
+    InterpolationError,
+    NoOptionError,
+    NoSectionError,
+)
 from io import StringIO
 
 import msaf
