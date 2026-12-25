@@ -1,4 +1,7 @@
-"""Server of the page, which only accepts connections from this computer."""
+"""Server of the page, which only accepts connections from this computer.
+
+See `public.py` for the one that anybody can use.
+"""
 import json
 import logging
 import math
@@ -27,7 +30,6 @@ AUDIO_TYPES = {
     ".aif": "audio/aiff",
     ".aiff": "audio/aiff",
 }
-MAX_UPLOAD = 1 << 30
 MAX_JSON = 1 << 16
 
 
@@ -53,6 +55,8 @@ class Handler(BaseHTTPRequestHandler):
 
     protocol_version = "HTTP/1.1"
     server_version = "MSAF"
+    max_upload = 1 << 30
+    session = None  # The one of the current request
 
     def log_message(self, format, *args):
         logging.debug(format, *args)
@@ -67,15 +71,34 @@ class Handler(BaseHTTPRequestHandler):
         """Answers with JSON when there's an error."""
         try:
             self._check_origin()
-            method(urlsplit(self.path))
-        except (BrokenPipeError, ConnectionResetError):
+            url = urlsplit(self.path)
+            self.session = self._find_session(url)
+            method(url)
+        except (BrokenPipeError, ConnectionResetError, TimeoutError):
             self.close_connection = True  # The page stopped waiting
         except RequestError as error:
             self._send_error(error.status, str(error))
         except Exception as error:
             logging.exception("Error in %s", self.path)
-            message = str(error) or type(error).__name__
-            self._send_error(HTTPStatus.INTERNAL_SERVER_ERROR, message)
+            self._send_error(
+                HTTPStatus.INTERNAL_SERVER_ERROR, self._describe_error(error)
+            )
+
+    def _describe_error(self, error):
+        return str(error) or type(error).__name__
+
+    def _find_session(self, url):
+        return self.server.session
+
+    def _take_turn(self):
+        """Context manager to compute something: only one at a time."""
+        return self.session.lock
+
+    def _get_info(self):
+        return self.session.get_info()
+
+    def _check_song(self, path):
+        """Raises an error if a song that was received can't be added."""
 
     def _check_origin(self):
         """Other web pages that are open in the browser can't use the server."""
@@ -109,19 +132,18 @@ class Handler(BaseHTTPRequestHandler):
         self._send_json({"error": message}, status, [("Connection", "close")])
 
     def _get_song(self, match):
-        songs = self.server.session.songs
+        songs = self.session.songs
         if int(match[1]) >= len(songs):
             raise RequestError(HTTPStatus.NOT_FOUND, "The song isn't open")
         return songs[int(match[1])]
 
     def _get(self, url):
-        session = self.server.session
         if url.path in STATIC_FILES:
             name, content_type = STATIC_FILES[url.path]
             with open(os.path.join(STATIC_DIR, name), "rb") as f:
                 return self._send(f.read(), content_type)
         if url.path == "/api/info":
-            return self._send_json(session.get_info())
+            return self._send_json(self._get_info())
         match = re.fullmatch(r"/api/songs/(\d+)/(\w+)(?:/(\d+))?", url.path)
         if not match:
             raise RequestError(HTTPStatus.NOT_FOUND, "Not found")
@@ -133,7 +155,7 @@ class Handler(BaseHTTPRequestHandler):
             headers = [("Content-Disposition", f"attachment; filename*=UTF-8''{name}")]
             content = song.export_jams(int(match[3]))
             return self._send(content, "application/json", headers=headers)
-        with session.lock:
+        with self._take_turn():
             if action == "analysis":
                 result = song.analyze()
             elif action == "beats":
@@ -148,22 +170,27 @@ class Handler(BaseHTTPRequestHandler):
         self._send_json(result)
 
     def _check_option(self, kind, value):
-        if value not in self.server.session.get_info()[kind]:
+        if value not in self.session.get_info()[kind]:
             raise RequestError(HTTPStatus.BAD_REQUEST, f"Unknown {kind}: {value}")
 
     def _post(self, url):
-        session = self.server.session
         length = int(self.headers.get("Content-Length") or 0)
         if url.path == "/api/songs":
-            if not 0 < length <= MAX_UPLOAD:
+            if not 0 < length <= self.max_upload:
                 raise RequestError(HTTPStatus.BAD_REQUEST, "The file is too large")
             try:
-                path = session.upload_path(unquote(self.headers.get("X-Name") or ""))
+                name = unquote(self.headers.get("X-Name") or "")
+                path = self.session.upload_path(name)
             except ValueError as error:
                 raise RequestError(HTTPStatus.BAD_REQUEST, str(error)) from error
-            self._receive(path, length)
-            song = session.add_song(path)
-            return self._send_json({"id": song, "name": session.songs[song].name})
+            try:
+                self._receive(path, length)
+                self._check_song(path)
+            except Exception:
+                self.session.delete_upload(path)
+                raise
+            song = self.session.add_song(path)
+            return self._send_json({"id": song, "name": self.session.songs[song].name})
         match = re.fullmatch(r"/api/songs/(\d+)/segment", url.path)
         if not match:
             raise RequestError(HTTPStatus.NOT_FOUND, "Not found")
@@ -174,13 +201,15 @@ class Handler(BaseHTTPRequestHandler):
             params = json.loads(self.rfile.read(length))
             boundaries, labels = params["boundaries_id"], params["labels_id"]
             feature, barwise = params["feature"], params["barwise"]
+            if barwise not in (None, True, False):
+                raise ValueError("Wrong barwise")
         except (ValueError, KeyError, TypeError) as error:
             raise RequestError(HTTPStatus.BAD_REQUEST, "Wrong request") from error
         self._check_option("boundaries", boundaries)
         if labels is not None:
             self._check_option("labels", labels)
         self._check_option("features", feature)
-        with session.lock:
+        with self._take_turn():
             result = song.segment(boundaries, labels, feature, barwise)
         self._send_json(result)
 
@@ -232,8 +261,8 @@ class Server(ThreadingHTTPServer):
 
     daemon_threads = True
 
-    def __init__(self, session, port=0):
-        super().__init__(("127.0.0.1", port), Handler)
+    def __init__(self, session, port=0, host="127.0.0.1", handler=Handler):
+        super().__init__((host, port), handler)
         self.session = session
 
     def handle_error(self, request, client_address):
@@ -241,7 +270,7 @@ class Server(ThreadingHTTPServer):
         logging.debug("Connection closed", exc_info=True)
 
 
-def run(paths=(), port=0, open_browser=True, cache_dir=None):
+def run(paths=(), port=0, open_browser=True, cache_dir=None, public=False):
     """Opens the page, and waits until it's stopped with Ctrl+C.
 
     Parameters
@@ -254,13 +283,23 @@ def run(paths=(), port=0, open_browser=True, cache_dir=None):
         Whether to open the page in the browser.
     cache_dir: str
         Directory where the features are saved (see `msaf.process`).
+    public: bool
+        Whether to accept connections from other computers. Each visitor only
+        has access to their own songs and to the ones of `paths`, and there are
+        limits (see `msaf.ui.public`).
     """
     session = Session(paths, cache_dir)
     try:
-        with Server(session, port) as server:
-            address = f"http://127.0.0.1:{server.server_address[1]}"
+        if public:
+            from .public import PublicServer
+
+            server = PublicServer(session, port)
+        else:
+            server = Server(session, port)
+        with server:
+            address = f"http://{server.server_address[0]}:{server.server_address[1]}"
             print(f"MSAF is running at {address} (press Ctrl+C to stop it)", flush=True)
-            if open_browser:
+            if open_browser and not public:
                 webbrowser.open(address)
             try:
                 server.serve_forever()

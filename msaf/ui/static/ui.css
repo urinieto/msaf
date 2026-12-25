@@ -37,7 +37,9 @@ button:disabled { opacity: .5; cursor: default; }
 #empty p { color: var(--ink-2); }
 body.drop { outline: 3px solid var(--accent); outline-offset: -3px; }
 #run, #player { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin-bottom: 14px; }
-#status { color: var(--ink-2); }
+#status, #notice { color: var(--ink-2); }
+#notice { margin: 0 0 14px; font-size: 13px; }
+#notice a { color: inherit; }
 #error { margin: 0 0 14px; color: var(--bad); }
 #play { min-width: 74px; }
 #time { font-variant-numeric: tabular-nums; min-width: 92px; }

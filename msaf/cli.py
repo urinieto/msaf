@@ -27,12 +27,18 @@ def main(args=None):
         "--cache-dir",
         help="Folder to save the features (default: the one in the config)",
     )
+    ui.add_argument(
+        "--public",
+        action="store_true",
+        help="Accept connections from other computers, to host the page: each "
+        "visitor only sees their own songs and the ones of the command",
+    )
     args = parser.parse_args(args)
 
     from msaf.ui import run
 
     try:
-        run(args.paths, args.port, not args.no_browser, args.cache_dir)
+        run(args.paths, args.port, not args.no_browser, args.cache_dir, args.public)
     except OSError as error:  # E.g., a missing file, or a port in use
         parser.exit(1, f"msaf ui: {error}\n")
 

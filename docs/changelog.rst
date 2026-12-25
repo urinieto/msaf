@@ -7,6 +7,7 @@ v1.0.0 (unreleased)
 * New `structembs` features, the embeddings of a neural network trained without annotations, based on McCallum (2019) (see :ref:`embeddings`). In the :doc:`benchmark`, `cbm`, `foote`, `cnmf`, and `siplca` find better boundaries with them than with `pcp`. Its weights (15 MB) are downloaded the first time that it's used
 * New interface for the algorithms: they're classes that inherit from `SegmenterInterface` and the mixins `BoundaryMixin`, `LabelMixin`, and `HierarchicalMixin`, with their identifier and parameters. They're available as soon as they're defined, also with multiple processes (#45). To update an algorithm of your own, see :ref:`allalgorithms`: `algo_id`, `is_boundary_type`, and `is_label_type` are no longer read from its module
 * New visualizer: `msaf ui` opens a web page to listen to songs, see their structure, and compare algorithms. It runs locally, and it doesn't need any other packages (see :ref:`ui`)
+* `msaf ui --public` hosts the visualizer for other people, with private songs and limits
 * `levy` is an alias of `cc`
 * `cc`, `siplca`, and `vmo` can be the default algorithms in the config
 * `hier=True` with an algorithm that doesn't support it raises an error that says so
