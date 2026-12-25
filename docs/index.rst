@@ -13,6 +13,7 @@ Getting started
 
     install
     tutorial
+    ui
 
 
 Troubleshooting

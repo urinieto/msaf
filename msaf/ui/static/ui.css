@@ -1,0 +1,87 @@
+:root {
+  color-scheme: light;
+  --page: #f6f6f5; --surface: #ffffff; --ink: #191919; --ink-2: #666666; --line: #dcdcda;
+  --accent: #2370cd; --on-accent: #ffffff; --bad: #b32728; --mix: 30%;
+  --c1: #257de0; --c2: #f47230; --c3: #00b894; --c4: #f2a600;
+  --c5: #ee7fac; --c6: #008a17; --c7: #6a4ce2; --c8: #ec4647; --c0: #8a8a8a;
+  --name: 250px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --page: #111111; --surface: #191919; --ink: #efefef; --ink-2: #9c9c9c; --line: #333333;
+    --accent: #338ced; --on-accent: #0b0b0b; --bad: #ff8b8b; --mix: 38%;
+    --c1: #338ced; --c2: #e76624; --c3: #00a888; --c4: #d28e05;
+    --c5: #e24d8b; --c6: #0aac23; --c7: #9887ef; --c8: #eb6263; --c0: #8a8a8a;
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 14px/1.45 system-ui, sans-serif; }
+header { display: flex; align-items: center; gap: 16px; padding: 10px 24px; background: var(--surface); border-bottom: 1px solid var(--line); }
+h1 { font-size: 18px; margin: 0; }
+#version { margin-left: auto; color: var(--ink-2); }
+.song { min-width: 0; }
+.song select { max-width: 46vw; }
+main { max-width: 1320px; margin: 0 auto; padding: 20px 24px 60px; }
+label { color: var(--ink-2); }
+select, button, .button { font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 5px 10px; }
+button, .button { cursor: pointer; }
+button:hover, .button:hover, select:hover { border-color: var(--ink-2); }
+#sync { max-width: 130px; }
+button:disabled { opacity: .5; cursor: default; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+#add { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
+#empty { margin: 12vh auto; max-width: 560px; padding: 56px 24px; text-align: center; border: 2px dashed var(--line); border-radius: 12px; }
+#empty p { color: var(--ink-2); }
+body.drop { outline: 3px solid var(--accent); outline-offset: -3px; }
+#run, #player { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin-bottom: 14px; }
+#status { color: var(--ink-2); }
+#error { margin: 0 0 14px; color: var(--bad); }
+#play { min-width: 74px; }
+#time { font-variant-numeric: tabular-nums; min-width: 92px; }
+
+#timeline { position: relative; display: grid; grid-template-columns: var(--name) minmax(0, 1fr); background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 8px 16px 16px 0; }
+#lanes { display: contents; }
+.name { padding: 6px 12px 6px 16px; min-width: 0; font-size: 13px; }
+.track { position: relative; min-width: 0; }
+#ruler { height: 20px; color: var(--ink-2); font-size: 11px; font-variant-numeric: tabular-nums; }
+#ruler span { position: absolute; transform: translateX(-50%); }
+#ruler span:first-child { transform: none; }
+#wave { height: 64px; cursor: pointer; }
+canvas { display: block; width: 100%; height: 100%; }
+.lane { height: 46px; margin: 5px 0; overflow: hidden; }
+.lane-name { display: flex; flex-direction: column; justify-content: center; padding: 0 12px 0 13px; line-height: 1.35; border-left: 3px solid transparent; }
+.lane-name.shown { border-left-color: var(--accent); }
+.lane-name .title { display: flex; align-items: baseline; gap: 6px; }
+.lane-name .title button { border: 0; background: none; padding: 0; }
+.lane-name .pick { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lane-name .tools { margin-left: auto; white-space: nowrap; }
+.lane-name .tools button, .lane-name .tools a { color: var(--ink-2); font-size: 12px; margin-left: 5px; }
+.lane-name .detail { color: var(--ink-2); font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.segment { position: absolute; top: 0; bottom: 0; padding: 4px 5px; border: 0; border-top: 4px solid var(--color); border-radius: 4px; background: color-mix(in srgb, var(--color) var(--mix), var(--surface)); text-align: left; font-size: 12px; overflow: hidden; white-space: nowrap; }
+.segment:hover, .segment.now { background: color-mix(in srgb, var(--color) calc(var(--mix) + 22%), var(--surface)); }
+#similarity { aspect-ratio: 1; margin-top: 10px; cursor: crosshair; }
+#similarity canvas { image-rendering: pixelated; }
+#similarity-name { margin-top: 10px; }
+#similarity-name p, #similarity-name label { color: var(--ink-2); font-size: 12px; }
+#similarity-name select { max-width: 100%; }
+#grid { position: absolute; inset: 0; pointer-events: none; }
+#grid i { position: absolute; background: var(--c2); opacity: .8; }
+.loading > :not(.loader), .loading > #lanes > * { opacity: .25; }
+.loader { display: none; position: absolute; left: 0; right: 0; top: 90px; z-index: 1; flex-direction: column; align-items: center; gap: 14px; font-size: 16px; font-weight: 600; }
+.loading > .loader { display: flex; }
+#timeline.loading #similarity .loader { display: none; }
+.spinner { display: inline-block; flex: none; width: 16px; height: 16px; border: 3px solid var(--line); border-top-color: var(--accent); border-radius: 50%; animation: spin .9s linear infinite; }
+.loader .spinner { width: 52px; height: 52px; border-width: 5px; }
+#busy { margin-right: -8px; }
+.pending { display: flex; align-items: center; gap: 10px; padding: 0 14px; border-radius: 4px; background: var(--page); color: var(--ink-2); font-variant-numeric: tabular-nums; }
+@keyframes spin { to { transform: rotate(1turn); } }
+@media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 4s; } }
+#overlay { position: absolute; top: 8px; bottom: 16px; left: var(--name); right: 16px; pointer-events: none; }
+#playhead, #cursor { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--ink); }
+#cursor { width: 1px; background: var(--ink-2); }
+#tooltip { position: fixed; z-index: 2; pointer-events: none; padding: 6px 9px; border-radius: 6px; background: var(--ink); color: var(--surface); font-size: 12px; }
+#tooltip strong { display: block; font-size: 13px; }
+@media (max-width: 760px) { :root { --name: 120px; } .lane-name .tools { display: none; } }

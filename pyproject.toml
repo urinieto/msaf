@@ -43,6 +43,9 @@ docs = ["numpydoc", "sphinx >= 7.0", "sphinx-rtd-theme"]
 notebook = ["jupyter", "seaborn"]
 tests = ["pytest", "pytest-cov"]
 
+[project.scripts]
+msaf = "msaf.cli:main"
+
 [project.urls]
 Homepage = "https://github.com/urinieto/msaf"
 Documentation = "https://msaf.readthedocs.io"
@@ -55,7 +58,7 @@ version = { attr = "msaf.version.version" }
 include = ["msaf*"]
 
 [tool.setuptools.package-data]
-msaf = ["algorithms/olda/models/*.npy"]
+msaf = ["algorithms/olda/models/*.npy", "ui/static/*"]
 
 [tool.coverage.report]
 omit = [
