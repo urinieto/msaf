@@ -46,3 +46,19 @@ Options
 * ``--port``: port of the page. By default, it's a free one.
 * ``--no-browser``: don't open the browser, only print the address.
 * ``--cache-dir``: folder to save the features, so that opening the same songs again is faster.
+* ``--public``: to host the page, see below.
+
+Hosting the Page
+----------------
+
+By default, only your computer can open the page.
+With ``--public``, anybody who can reach the server can::
+
+    msaf ui --public --port 8080 example_songs/
+
+* All the visitors see the songs of the command, but only their own results.
+* The songs that they add are private, and they're deleted when the page hasn't been used for 30 minutes.
+* There are limits: songs of up to 10 minutes and 30 MB, 5 per visitor, and one computation at a time.
+
+The server doesn't use HTTPS by itself, so it has to be behind a proxy that does, like the ones of the hosting services.
+A song of 10 minutes needs about 3 GB of memory.

@@ -2,6 +2,7 @@
 import importlib.util
 import logging
 import os
+import shutil
 import tempfile
 import threading
 from copy import copy
@@ -213,6 +214,10 @@ class Session:
         folder = os.path.join(tempfile.mkdtemp(dir=self._uploads.name), "audio")
         os.mkdir(folder)
         return os.path.join(folder, name)
+
+    def delete_upload(self, path):
+        """Deletes a song that couldn't be added."""
+        shutil.rmtree(os.path.dirname(os.path.dirname(path)), ignore_errors=True)
 
     def get_info(self):
         """What the page needs to show its options."""

@@ -281,3 +281,7 @@ def test_command(monkeypatch, capsys):
         cli.main(["ui", "nothing.mp3"])
     assert error.value.code == 1
     assert "File or folder not found: nothing.mp3" in capsys.readouterr().err
+
+
+def test_wrong_barwise(client):
+    assert client.segment(barwise="yes")[0] == 400

@@ -32,6 +32,8 @@ function formatTime(seconds, decimals = 0) {
 const percent = (seconds) => `${(100 * seconds) / duration}%`;
 const color = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 
+const stopped = () => (info?.limits ? "The server didn't answer. Try again in a moment." : "MSAF isn't running. Start it again with: msaf ui");
+
 /* Shows that MSAF is working, and the error if it fails */
 async function working(message, task) {
   busy += 1;
@@ -42,7 +44,7 @@ async function working(message, task) {
   try {
     return await task();
   } catch (error) {
-    $("error").textContent = error instanceof TypeError ? "MSAF isn't running. Start it again with: msaf ui" : error.message;
+    $("error").textContent = error instanceof TypeError ? stopped() : error.message;
     $("error").hidden = false;
     return null;
   } finally {
@@ -61,6 +63,7 @@ function fillSelect(select, options, value) {
 async function start() {
   info = await getJson("api/info");
   $("version").textContent = `v${info.version}`;
+  if (info.limits) showNotice(info.limits);
   const plain = (names) => names.map((name) => [name, name]);
   fillSelect($("boundaries"), plain(info.boundaries), info.default_boundaries);
   fillSelect($("labels"), [["", "None"], ...plain(info.labels)], "fmc2d");
@@ -75,6 +78,16 @@ async function start() {
   if (info.songs.length) openSong(0);
 }
 
+/* What the visitors of a public server need to know */
+function showNotice({ megabytes, minutes, idle }) {
+  const link = element("a", { href: "https://github.com/urinieto/msaf", textContent: "install MSAF" });
+  $("notice").replaceChildren(
+    `Your songs are sent to this server, only you can open them, and they're deleted after ${idle} minutes without using the page. `
+    + `They can have up to ${minutes} minutes and ${megabytes} MB. Only add music that you have the right to use. To keep your songs on your computer, `, link, ".");
+  $("notice").hidden = false;
+  $("private").hidden = true;
+}
+
 function listSongs() {
   fillSelect($("song"), info.songs.map((name, i) => [i, name]), songId);
   $("song-label").hidden = !info.songs.length;
@@ -83,8 +96,10 @@ function listSongs() {
 async function addSongs(files) {
   let first = null, failed = "";
   for (const file of files) {
-    const added = await working(`Adding ${file.name}…`, () =>
-      getJson("api/songs", { method: "POST", body: file, headers: { "X-Name": encodeURIComponent(file.name) } }));
+    const added = await working(`Adding ${file.name}…`, async () => {
+      if (info.limits && file.size > info.limits.megabytes * 1e6) throw new Error(`The file has more than ${info.limits.megabytes} MB`);
+      return getJson("api/songs", { method: "POST", body: file, headers: { "X-Name": encodeURIComponent(file.name) } });
+    });
     if (added) {
       info.songs[added.id] = added.name;
       first ??= added.id;
