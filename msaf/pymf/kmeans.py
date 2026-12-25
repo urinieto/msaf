@@ -6,8 +6,6 @@
 """PyMF K-means clustering (unary-convex matrix factorization)."""
 
 
-import random
-
 import numpy as np
 
 from . import dist
@@ -66,7 +64,7 @@ class Kmeans(NMF):
 
     def init_w(self):
         # set W to some random data samples
-        sel = random.sample(range(self._num_samples), self._num_bases)
+        sel = np.random.choice(self._num_samples, self._num_bases, replace=False)
 
         # sort indices, otherwise h5py won't work
         self.W = self.data[:, np.sort(sel)]

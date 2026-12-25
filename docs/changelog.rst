@@ -1,10 +1,15 @@
 Changes
-=======
 
 v1.0.0 (unreleased)
 -------------------
 
+* New interface for the algorithms: they're classes that inherit from `SegmenterInterface` and the mixins `BoundaryMixin`, `LabelMixin`, and `HierarchicalMixin`, with their identifier and parameters. They're available as soon as they're defined, also with multiple processes (#45). To update an algorithm of your own, see :ref:`allalgorithms`: `algo_id`, `is_boundary_type`, and `is_label_type` are no longer read from its module
+* `levy` is an alias of `cc`
+* `cc`, `siplca`, and `vmo` can be the default algorithms in the config
+* `hier=True` with an algorithm that doesn't support it raises an error that says so
+* `cnmf` gives the same results with the same NumPy random seed, like the other algorithms (`msaf.process` sets it when processing a single file)
 * Fixed a crash when processing several tracks in parallel right after installing MSAF, if the features of the first one were already saved
+* NumPy 1.24 or later is needed: the matrix products of NumPy 1.23 are wrong on some recent Intel processors (Xeon 6), and so were the results of the algorithms
 
 v0.3.0
 ------

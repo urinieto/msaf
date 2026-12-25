@@ -1,7 +1,7 @@
 """
 Example of algorithm for MSAF
 """
-from msaf.algorithms.interface import SegmenterInterface
+from msaf.algorithms.interface import BoundaryMixin, SegmenterInterface
 import numpy as np
 
 # General module for manipulating data: conversion between time, bars, frame indexes, loading of data, ...
@@ -16,8 +16,10 @@ import msaf.algorithms.cbm.autosimilarity_computation as as_comp  # Importing th
 # import as_seg.CBM_algorithm as cbm
 import msaf.algorithms.cbm.CBM_algorithm as CBM  # Importing the file instead of the toolbox
 
+from .config import config, config_barwise
 
-class Segmenter(SegmenterInterface):
+
+class Segmenter(BoundaryMixin, SegmenterInterface):
     """Correlation Block-Matching (CBM) boundary algorithm.
 
     It finds the segmentation that maximizes, with dynamic programming, how
@@ -34,6 +36,12 @@ class Segmenter(SegmenterInterface):
 
     .. _DOI: https://doi.org/10.5334/tismir.167
     """
+
+    algo_id = "cbm"
+    default_config = config
+    barwise_config = config_barwise
+    # Use the barwise features unless other ones are selected
+    default_barwise = True
 
     def processFlat(self):
         """Main process.
@@ -64,11 +72,4 @@ class Segmenter(SegmenterInterface):
         # Recast segments into frontiers
         my_bounds = intervals_to_times(np.array(segments))
 
-        # Label the segments (use -1 to have empty segments)
-        my_labels = np.ones(len(my_bounds) - 1) * -1
-
-        # Post process estimations
-        est_idxs, est_labels = self._postprocess(my_bounds, my_labels)
-
-        # We're done!
-        return est_idxs, est_labels
+        return self._postprocess(my_bounds)

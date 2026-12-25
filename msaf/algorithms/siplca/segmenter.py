@@ -1,12 +1,13 @@
 """Shift-Invariant Probabilistic Latent Component Analysis segmenter."""
 import numpy as np
 
-from msaf.algorithms.interface import SegmenterInterface
+from msaf.algorithms.interface import BoundaryMixin, LabelMixin, SegmenterInterface
 
 from . import main
+from .config import config, config_barwise
 
 
-class Segmenter(SegmenterInterface):
+class Segmenter(BoundaryMixin, LabelMixin, SegmenterInterface):
     """This script identifies the structure of a given track using
     Shift-Invariant Probabilistic Latent Component Analysis, as described in:
 
@@ -18,6 +19,10 @@ class Segmenter(SegmenterInterface):
     patterns, and each frame is labeled with the pattern that explains it the
     most.
     """
+
+    algo_id = "siplca"
+    default_config = config
+    barwise_config = config_barwise
 
     def processFlat(self):
         """Main process.

@@ -21,12 +21,23 @@ config = MsafConfigParser()
 AddConfigVar(
     "default_bound_id",
     "Default boundary detection algorithm",
-    EnumStr("sf", "cnmf", "foote", "olda", "scluster", "gt", "cbm"),
+    EnumStr(
+        "sf",
+        "cbm",
+        "cc",
+        "cnmf",
+        "foote",
+        "olda",
+        "scluster",
+        "siplca",
+        "vmo",
+        "gt",
+    ),
 )
 AddConfigVar(
     "default_label_id",
     "Default label detection algorithm",
-    EnumStr(None, "cnmf", "fmc2d", "scluster"),
+    EnumStr(None, "cc", "cnmf", "fmc2d", "scluster", "siplca", "vmo"),
 )
 
 # Global analysis parameters

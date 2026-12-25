@@ -27,7 +27,3 @@ config = {
     # float >= 0, or None
     "bound_norm_feats": "log",
 }
-
-algo_id = "sf"
-is_boundary_type = True
-is_label_type = False

@@ -24,7 +24,3 @@ config_barwise = {
     "rec_smooth": 3,
     "rec_width": 3,
 }
-
-algo_id = "scluster"
-is_boundary_type = True
-is_label_type = True

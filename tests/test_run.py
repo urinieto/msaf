@@ -1,6 +1,5 @@
 import os
 import shutil
-from types import ModuleType
 
 import jams
 import matplotlib
@@ -22,46 +21,46 @@ long_audio_file = os.path.join("fixtures", "Sargon_test", "audio", "Mindless_cut
 fake_module_name = "fake_name_module"
 
 
-def test_get_boundaries_module():
-    # Check that it returns modules for all the existing MSAF boundaries algos
+def test_get_boundaries_algorithm():
+    # Check that it returns the classes of all the existing MSAF boundaries algos
     bound_ids = msaf.io.get_all_boundary_algorithms()
     for bound_id in bound_ids:
-        bound_module = msaf.run.get_boundaries_module(bound_id)
-        assert isinstance(bound_module, ModuleType)
+        bound_algorithm = msaf.run.get_boundaries_algorithm(bound_id)
+        assert bound_algorithm.algo_id == bound_id
 
     # Check that "gt" returns None
-    assert msaf.run.get_boundaries_module("gt") is None
+    assert msaf.run.get_boundaries_algorithm("gt") is None
 
     # Check that a AttributeError is raised when calling it with non-existent
     # boundary id
     with raises(RuntimeError):
-        msaf.run.get_boundaries_module(fake_module_name)
+        msaf.run.get_boundaries_algorithm(fake_module_name)
 
     # Check that a RuntimeError is raised when calling it with invalid
     # boundary id
     with raises(RuntimeError):
-        msaf.run.get_boundaries_module("fmc2d")
+        msaf.run.get_boundaries_algorithm("fmc2d")
 
 
-def test_get_labels_module():
-    # Check that it returns modules for all the existing MSAF boundaries algos
+def test_get_labels_algorithm():
+    # Check that it returns the classes of all the existing MSAF boundaries algos
     label_ids = msaf.io.get_all_label_algorithms()
     for label_id in label_ids:
-        label_module = msaf.run.get_labels_module(label_id)
-        assert isinstance(label_module, ModuleType)
+        label_algorithm = msaf.run.get_labels_algorithm(label_id)
+        assert label_algorithm.algo_id == label_id
 
     # Check that None returns None
-    assert msaf.run.get_labels_module(None) is None
+    assert msaf.run.get_labels_algorithm(None) is None
 
     # Check that a AttributeError is raised when calling it with non-existent
     # labels id
     with raises(RuntimeError):
-        msaf.run.get_labels_module(fake_module_name)
+        msaf.run.get_labels_algorithm(fake_module_name)
 
     # Check that a RuntimeError is raised when calling it with invalid
     # labels id
     with raises(RuntimeError):
-        msaf.run.get_labels_module("foote")
+        msaf.run.get_labels_algorithm("foote")
 
 
 def test_run_algorithms():
@@ -344,17 +343,17 @@ def test_run_flat_beatsync_times():
     config = msaf.io.get_configuration("pcp", False, False, "foote", None)
     config["hier"] = False
     config["features"] = Features.select_features("pcp", file_struct, False, False)
-    bounds_module = msaf.run.get_boundaries_module("foote")
+    bounds_algorithm = msaf.run.get_boundaries_algorithm("foote")
     frame_times = config["features"].frame_times
     est_times, _ = msaf.run.run_flat(
-        file_struct, bounds_module, None, frame_times, config, 0
+        file_struct, bounds_algorithm, None, frame_times, config, 0
     )
     assert frame_times[0] == 0
     assert est_times[0] == 0 and est_times[1] == frame_times[1]
     assert np.all(np.isin(est_times[1:-1], frame_times))
 
     # Same boundaries as the segmenter, at the start of their frames
-    S = bounds_module.Segmenter(file_struct, in_labels=[], **config)
+    S = bounds_algorithm(file_struct, in_labels=[], **config)
     est_idxs, _ = S.processFlat()
     npt.assert_array_equal(
         est_times[1:-1], np.union1d(frame_times[1], frame_times[est_idxs[1:-1]])

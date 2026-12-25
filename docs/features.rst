@@ -53,7 +53,7 @@ With ``annot_beats=True``, they're read from the reference beats instead, which 
 They must have their position in the bar as their value (1 for the downbeats).
 
 The algorithms have different default parameters with these features, since their lengths are in bars.
-They can be found in the ``config_barwise`` of the ``config.py`` file of each algorithm.
+They can be found in the ``config_barwise`` dictionary of the ``config.py`` file of each algorithm.
 ``olda`` doesn't support them, because it uses a pre-trained transform.
 
 Features JSON Files

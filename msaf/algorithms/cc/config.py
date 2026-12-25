@@ -17,7 +17,3 @@ config_barwise = {
     "hist_win": 5,
     "min_seg_frames": 4,
 }
-
-algo_id = "cc"
-is_boundary_type = True
-is_label_type = True

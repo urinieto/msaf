@@ -41,7 +41,7 @@ class NoEstimationsError(MSAFError):
     """Exception class for missing estimations."""
 
 
-class WrongAlgorithmID(MSAFError):
+class WrongAlgorithmID(MSAFError, RuntimeError):
     """This algorithm was not found in msaf."""
 
 

@@ -6,66 +6,38 @@ from copy import copy, deepcopy
 import numpy as np
 
 import msaf
-import msaf.algorithms as algorithms
 from msaf import input_output as io
 from msaf import plotting, utils
+from msaf.algorithms.interface import (
+    BoundaryMixin,
+    HierarchicalMixin,
+    LabelMixin,
+    get_algorithm,
+    register_algorithm,
+)
 from msaf.base import FeatureTypes
 from msaf.exceptions import NoAudioFileError, NoHierBoundaryError
 from msaf.features import Features
 
 
-def get_boundaries_module(boundaries_id):
-    """Obtains the boundaries module given a boundary algorithm identificator.
-
-    Parameters
-    ----------
-    boundaries_id: str
-        Boundary algorithm identificator (e.g., foote, sf).
-
-    Returns
-    -------
-    module: object
-        Object containing the selected boundary module.
-        None for "ground truth".
-    """
+def get_boundaries_algorithm(boundaries_id):
+    """Gets the class of a boundary algorithm (e.g., foote, sf), or `None` for
+    the references ("gt")."""
     if boundaries_id == "gt":
         return None
-    try:
-        module = eval(algorithms.__name__ + "." + boundaries_id)
-    except AttributeError:
-        raise RuntimeError("Algorithm %s can not be found in msaf!" % boundaries_id)
-    if not module.is_boundary_type:
-        raise RuntimeError("Algorithm %s can not identify boundaries!" % boundaries_id)
-    return module
+    return get_algorithm(boundaries_id, BoundaryMixin)
 
 
-def get_labels_module(labels_id):
-    """Obtains the label module given a label algorithm identificator.
-
-    Parameters
-    ----------
-    labels_id: str
-        Label algorithm identificator (e.g., fmc2d, cnmf).
-
-    Returns
-    -------
-    module: object
-        Object containing the selected label module.
-        None for not computing the labeling part of music segmentation.
-    """
+def get_labels_algorithm(labels_id):
+    """Gets the class of a label algorithm (e.g., fmc2d, cnmf), or `None` for
+    not computing the labels (`None`)."""
     if labels_id is None:
         return None
-    try:
-        module = eval(algorithms.__name__ + "." + labels_id)
-    except AttributeError:
-        raise RuntimeError("Algorithm %s can not be found in msaf!" % labels_id)
-    if not module.is_label_type:
-        raise RuntimeError("Algorithm %s can not label segments!" % labels_id)
-    return module
+    return get_algorithm(labels_id, LabelMixin)
 
 
 def run_hierarchical(
-    audio_file, bounds_module, labels_module, frame_times, config, annotator_id=0
+    audio_file, bounds_algorithm, labels_algorithm, frame_times, config, annotator_id=0
 ):
     """Runs hierarchical algorithms with the specified identifiers on the
     audio_file.
@@ -73,27 +45,30 @@ def run_hierarchical(
     See run_algorithm for more information.
     """
     # Sanity check
-    if bounds_module is None:
+    if bounds_algorithm is None:
         raise NoHierBoundaryError(
             "A boundary algorithm is needed when using " "hierarchical segmentation."
+        )
+    if not issubclass(bounds_algorithm, HierarchicalMixin):
+        raise NoHierBoundaryError(
+            "The %s algorithm can't compute hierarchical segmentations."
+            % bounds_algorithm.algo_id
         )
 
     # Get features to make code nicer
     features = config["features"].features
 
     # Compute boundaries
-    S = bounds_module.Segmenter(audio_file, **config)
+    S = bounds_algorithm(audio_file, **config)
     est_idxs, est_labels = S.processHierarchical()
 
     # Compute labels if needed
-    if labels_module is not None and bounds_module.__name__ != labels_module.__name__:
+    if labels_algorithm is not None and bounds_algorithm is not labels_algorithm:
         # Compute labels for each level in the hierarchy
         flat_config = deepcopy(config)
         flat_config["hier"] = False
         for i, level_idxs in enumerate(est_idxs):
-            S = labels_module.Segmenter(
-                audio_file, in_bound_idxs=level_idxs, **flat_config
-            )
+            S = labels_algorithm(audio_file, in_bound_idxs=level_idxs, **flat_config)
             est_labels[i] = S.processFlat()[1]
 
     # Make sure the first and last boundaries are included for each
@@ -204,7 +179,7 @@ def labels_to_reference(ref_times, frame_times, est_idxs, est_labels, first_idx=
 
 
 def run_flat(
-    file_struct, bounds_module, labels_module, frame_times, config, annotator_id
+    file_struct, bounds_algorithm, labels_algorithm, frame_times, config, annotator_id
 ):
     """Runs the flat algorithms with the specified identifiers on the
     audio_file.
@@ -217,17 +192,17 @@ def run_flat(
     # Segment using the specified boundaries and labels
     # Case when boundaries and labels algorithms are the same
     if (
-        bounds_module is not None
-        and labels_module is not None
-        and bounds_module.__name__ == labels_module.__name__
+        bounds_algorithm is not None
+        and labels_algorithm is not None
+        and bounds_algorithm is labels_algorithm
     ):
-        S = bounds_module.Segmenter(file_struct, **config)
+        S = bounds_algorithm(file_struct, **config)
         est_idxs, est_labels = S.processFlat()
     # Different boundary and label algorithms
     else:
         # Identify segment boundaries
-        if bounds_module is not None:
-            S = bounds_module.Segmenter(file_struct, in_labels=[], **config)
+        if bounds_algorithm is not None:
+            S = bounds_algorithm(file_struct, in_labels=[], **config)
             est_idxs, est_labels = S.processFlat()
         else:
             try:
@@ -241,7 +216,7 @@ def run_flat(
                 )
                 return [], []
             ref_times = np.asarray(ref_times)
-            if labels_module is None:
+            if labels_algorithm is None:
                 # Nothing to estimate: return the reference segmentation, with
                 # its labels as integers like the label algorithms
                 _, ref_labels = np.unique(ref_labels, return_inverse=True)
@@ -260,9 +235,7 @@ def run_flat(
             if len(est_idxs) == 2:
                 est_labels = np.array([0])
             else:
-                S = labels_module.Segmenter(
-                    file_struct, in_bound_idxs=est_idxs, **config
-                )
+                S = labels_algorithm(file_struct, in_bound_idxs=est_idxs, **config)
                 est_labels = S.processFlat()[1]
             return ref_times, labels_to_reference(
                 ref_times,
@@ -273,13 +246,11 @@ def run_flat(
             )
 
         # Label segments
-        if labels_module is not None:
+        if labels_algorithm is not None:
             if len(est_idxs) == 2:
                 est_labels = np.array([0])
             else:
-                S = labels_module.Segmenter(
-                    file_struct, in_bound_idxs=est_idxs, **config
-                )
+                S = labels_algorithm(file_struct, in_bound_idxs=est_idxs, **config)
                 est_labels = S.processFlat()[1]
 
     # Make sure the first and last boundaries are included
@@ -328,9 +299,9 @@ def run_algorithms(file_struct, boundaries_id, labels_id, config, annotator_id=0
         )
         return np.asarray([0, config["features"].dur]), np.asarray([0], dtype=int)
 
-    # Get the corresponding modules
-    bounds_module = get_boundaries_module(boundaries_id)
-    labels_module = get_labels_module(labels_id)
+    # Get the corresponding algorithms
+    bounds_algorithm = get_boundaries_algorithm(boundaries_id)
+    labels_algorithm = get_labels_algorithm(labels_id)
 
     # Get the correct frame times
     frame_times = config["features"].frame_times
@@ -338,10 +309,24 @@ def run_algorithms(file_struct, boundaries_id, labels_id, config, annotator_id=0
     # Segment audio based on type of segmentation
     run_fun = run_hierarchical if config["hier"] else run_flat
     est_times, est_labels = run_fun(
-        file_struct, bounds_module, labels_module, frame_times, config, annotator_id
+        file_struct,
+        bounds_algorithm,
+        labels_algorithm,
+        frame_times,
+        config,
+        annotator_id,
     )
 
     return est_times, est_labels
+
+
+def _process_track_with(file_struct, custom_algorithms, *args, **kwargs):
+    """Calls `process_track`, making sure that the algorithms are available:
+    other processes don't have the ones defined in a script or a notebook."""
+    for algorithm in custom_algorithms:
+        if algorithm is not None:
+            register_algorithm(algorithm)
+    return process_track(file_struct, *args, **kwargs)
 
 
 def process_track(file_struct, boundaries_id, labels_id, config, annotator_id=0):
@@ -566,8 +551,12 @@ def process(
         file_structs = io.get_dataset_files(in_path, cache_dir)
 
         return utils.parallel_map(
-            process_track,
+            _process_track_with,
             file_structs,
+            [
+                get_boundaries_algorithm(boundaries_id),
+                get_labels_algorithm(labels_id),
+            ],
             boundaries_id,
             labels_id,
             config,

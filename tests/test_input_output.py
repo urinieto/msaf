@@ -1,6 +1,5 @@
 import os
 import shutil
-from types import ModuleType
 
 import jams
 import librosa
@@ -175,8 +174,12 @@ def test_get_configuration_all_algorithms():
 def test_get_configuration_conflicting_params(
     monkeypatch, fake_config, bound_id, label_id
 ):
-    fake = ModuleType("fake_algo")
-    fake.config = fake_config
-    monkeypatch.setattr(msaf.algorithms, "fake_algo", fake, raising=False)
+    registry = dict(msaf.algorithms.algorithms_registry)
+    monkeypatch.setattr(msaf.algorithms.interface, "algorithms_registry", registry)
+
+    class Fake(msaf.algorithms.SegmenterInterface):
+        algo_id = "fake_algo"
+        default_config = fake_config
+
     with raises(ConfigurationError):
         msaf.io.get_configuration("pcp", False, False, bound_id, label_id)

@@ -22,7 +22,3 @@ config_barwise = {
     "L_peaks": 32,
     "sigma_peaks": 1,
 }
-
-algo_id = "foote"
-is_boundary_type = True
-is_label_type = False

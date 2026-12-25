@@ -34,7 +34,10 @@ def connectivity_from_vmo(oracle, config):
 
 
 def eigen_decomposition(mat, k=6):  # Changed from 11 to 8 then to 6(7/22)
-    vals, vecs = scipy.linalg.eig(mat)
+    # The median filter of the connectivity can make it asymmetric. Otherwise,
+    # eigh is faster and more accurate.
+    is_symmetric = np.allclose(mat, mat.T)
+    vals, vecs = scipy.linalg.eigh(mat) if is_symmetric else scipy.linalg.eig(mat)
     vals = vals.real
     vecs = vecs.real
     idx = np.argsort(vals)

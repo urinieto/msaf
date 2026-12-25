@@ -1,12 +1,18 @@
 import numpy as np
 
-from msaf.algorithms.interface import SegmenterInterface
+from msaf.algorithms.interface import (
+    BoundaryMixin,
+    HierarchicalMixin,
+    LabelMixin,
+    SegmenterInterface,
+)
 from msaf.base import Features
 
 from . import main2
+from .config import config, config_barwise
 
 
-class Segmenter(SegmenterInterface):
+class Segmenter(BoundaryMixin, LabelMixin, HierarchicalMixin, SegmenterInterface):
     """This script identifies the boundaries of a given track using the
     Spectral Clustering method published here:
 
@@ -18,6 +24,10 @@ class Segmenter(SegmenterInterface):
     Original code by Brian McFee from:
     https://github.com/bmcfee/laplacian_segmentation
     """
+
+    algo_id = "scluster"
+    default_config = config
+    barwise_config = config_barwise
 
     def process(self):
         """Main process.

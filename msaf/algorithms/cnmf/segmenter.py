@@ -3,7 +3,9 @@ from scipy import ndimage
 
 import msaf.utils as U
 from msaf import pymf
-from msaf.algorithms.interface import SegmenterInterface
+from msaf.algorithms.interface import BoundaryMixin, LabelMixin, SegmenterInterface
+
+from .config import config, config_barwise
 
 
 def median_filter(X, M=8):
@@ -171,7 +173,7 @@ def get_norm_type(norm_feats, feature):
     return "log" if feature in ("pcp", "tonnetz") else np.inf
 
 
-class Segmenter(SegmenterInterface):
+class Segmenter(BoundaryMixin, LabelMixin, SegmenterInterface):
     """This script identifies the structure of a given track using a modified
     version of the C-NMF method described here:
 
@@ -185,6 +187,10 @@ class Segmenter(SegmenterInterface):
     .. _PDF: https://ccrma.stanford.edu/~urinieto/MARL/publications/Nieto-ICASSP13.pdf
     .. _PhD Thesis: https://ccrma.stanford.edu/~urinieto/MARL/publications/Nieto-Dissertation.pdf
     """
+
+    algo_id = "cnmf"
+    default_config = config
+    barwise_config = config_barwise
 
     def processFlat(self):
         """Main process.
