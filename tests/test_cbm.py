@@ -22,7 +22,9 @@ def bars():
     return centers[np.repeat([0, 1, 0], [8, 12, 8])] + rng.normal(size=(28, 12)) * 0.1
 
 
-@pytest.mark.parametrize("similarity", ["cosine", "covariance", "autocorrelation", "rbf"])
+@pytest.mark.parametrize(
+    "similarity", ["cosine", "covariance", "autocorrelation", "rbf"]
+)
 @pytest.mark.parametrize("as_list", [False, True])
 def test_autosimilarity(bars, similarity, as_list):
     S = switch_autosimilarity(list(bars) if as_list else bars, similarity)
