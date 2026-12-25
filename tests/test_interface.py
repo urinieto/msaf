@@ -31,7 +31,18 @@ def registry(monkeypatch):
 
 def test_all_algorithms():
     assert set(msaf.get_all_boundary_algorithms()) == {
-        *("cbm", "cc", "cnmf", "foote", "olda", "scluster", "sf", "siplca", "vmo")
+        *(
+            "cbm",
+            "cc",
+            "cnmf",
+            "cnn",
+            "foote",
+            "olda",
+            "scluster",
+            "sf",
+            "siplca",
+            "vmo",
+        )
     }
     assert set(msaf.get_all_label_algorithms()) == {
         *("cc", "cnmf", "fmc2d", "scluster", "siplca", "vmo")

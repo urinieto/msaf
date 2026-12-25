@@ -3,6 +3,7 @@ Changes
 v1.0.0 (unreleased)
 -------------------
 
+* New `cnn` boundary algorithm: convolutional neural networks based on the ones of Ullrich et al. (2014) and Grill & Schlüter (2015). It's the most accurate one in all the datasets of the :doc:`benchmark`, especially at 0.5 seconds. It doesn't need any other library
 * New interface for the algorithms: they're classes that inherit from `SegmenterInterface` and the mixins `BoundaryMixin`, `LabelMixin`, and `HierarchicalMixin`, with their identifier and parameters. They're available as soon as they're defined, also with multiple processes (#45). To update an algorithm of your own, see :ref:`allalgorithms`: `algo_id`, `is_boundary_type`, and `is_label_type` are no longer read from its module
 * `levy` is an alias of `cc`
 * `cc`, `siplca`, and `vmo` can be the default algorithms in the config

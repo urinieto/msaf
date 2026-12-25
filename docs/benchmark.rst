@@ -39,6 +39,7 @@ cc        0.594      0.466 0.593      0.516  0.32
 siplca    0.549      0.428 0.538      0.473  0.66
 vmo       0.437      0.371 0.452      0.401  0.58
 cbm       0.581      0.477 0.586      0.501  0.07
+cnn       0.713      0.577 0.718      0.631  1.18
 ========= ========== ===== ========== ====== =======
 
 F@0.5:
@@ -55,7 +56,12 @@ cc        0.282      0.212 0.287      0.254
 siplca    0.308      0.248 0.314      0.285
 vmo       0.210      0.171 0.230      0.204
 cbm       0.386      0.271 0.441      0.343
+cnn       0.532      0.419 0.542      0.465
 ========= ========== ===== ========== ======
+
+``cnn`` is the only algorithm that was trained with songs of these datasets (and of `Harmonix <https://github.com/urinieto/harmonixset>`_), so its results need some care.
+It has five networks, each trained without a fifth of the songs, and each track is evaluated with the one that wasn't trained with it, nor with any duplicate of it that we found in the other datasets.
+None of them was trained with the songs of SPAM, where the results are the ones of the average of the five networks, which is what the algorithm uses by default.
 
 Labels
 ------
@@ -97,7 +103,7 @@ Barwise features
 The same results with the :ref:`barwise features <barwise>` (``barwise=True``), with the downbeats estimated with Beat This!.
 ``olda`` doesn't support them.
 
-Compared with the beats, most of the algorithms place the boundaries more precisely: F@0.5 is higher in all the datasets with ``sf``, ``foote``, ``cnmf``, ``cc``, and ``vmo``.
+Compared with the beats, most of the algorithms place the boundaries more precisely: F@0.5 is higher in all the datasets with ``sf``, ``foote``, ``cnmf``, ``cc``, ``vmo``, and ``cnn``.
 F@3 changes less, and it's lower with ``cc`` and ``siplca``.
 The labels of ``scluster`` are better in all the datasets, and the ones of ``fmc2d``, the most accurate algorithm with the beats, are worse in most of them. The rest change less.
 
@@ -110,6 +116,7 @@ Boundaries, F@3, and seconds per track:
 Algorithm BeatlesTUT SPAM  Isophonics SALAMI Seconds
 ========= ========== ===== ========== ====== =======
 cbm       0.581      0.477 0.586      0.501  0.07
+cnn       0.715      0.580 0.720      0.628  1.17
 sf        0.683      0.466 0.655      0.541  0.98
 foote     0.584      0.480 0.600      0.519  0.05
 scluster  0.612      0.461 0.619      0.513  0.17
@@ -125,6 +132,7 @@ Boundaries, F@0.5:
 Algorithm BeatlesTUT SPAM  Isophonics SALAMI
 ========= ========== ===== ========== ======
 cbm       0.386      0.271 0.441      0.343
+cnn       0.548      0.421 0.601      0.507
 sf        0.389      0.251 0.397      0.325
 foote     0.379      0.278 0.409      0.347
 scluster  0.390      0.258 0.426      0.344
@@ -166,13 +174,16 @@ Speed
 The seconds in the tables are the mean time per track to run each algorithm on an Apple M3 Max, with a single thread per track (and 8 tracks in parallel).
 They're approximate, since they depend on the machine and on its load.
 They don't include the features.
+The ones of ``cnn`` include loading the audio and analyzing it, since it doesn't use the features to find the boundaries, and are the ones of the average of the five networks (on SPAM).
 Computing them takes 10 to 25 seconds per track, depending on its duration (also with a single thread), much more than any of the algorithms.
 To run several algorithms on the same tracks, use a ``cache_dir``, so that the features are only computed once (see :ref:`features`).
 
 Which algorithm to use
 ----------------------
 
-For boundaries, ``sf`` is the most accurate at 3 seconds on BeatlesTUT and Isophonics, and ``olda`` on SPAM and SALAMI.
+For boundaries, ``cnn`` is the most accurate in all the datasets, especially at 0.5 seconds, and even more precise with the barwise features.
+
+Among the rest, which don't use neural networks, ``sf`` is the most accurate at 3 seconds on BeatlesTUT and Isophonics, and ``olda`` on SPAM and SALAMI.
 ``olda`` is also the most accurate at 0.5 seconds, except on Isophonics, where ``cbm`` is.
 With the barwise features, ``sf`` and ``foote`` are more precise at 0.5 seconds, and at least as accurate at 3 seconds in most of the datasets.
 ``foote`` is about 6 times faster than both, and close to them on SALAMI.

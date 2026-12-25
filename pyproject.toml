@@ -54,7 +54,7 @@ version = { attr = "msaf.version.version" }
 include = ["msaf*"]
 
 [tool.setuptools.package-data]
-msaf = ["algorithms/olda/models/*.npy"]
+msaf = ["algorithms/cnn/models.npz", "algorithms/olda/models/*.npy"]
 
 [tool.coverage.report]
 omit = [

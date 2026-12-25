@@ -26,6 +26,7 @@ AddConfigVar(
         "cbm",
         "cc",
         "cnmf",
+        "cnn",
         "foote",
         "olda",
         "scluster",
