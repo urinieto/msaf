@@ -28,6 +28,8 @@ The space bar plays and pauses the song, and the arrows move 5 seconds.
 
 If the song is in a :ref:`dataset <datasets>`, the first row has its annotated sections, and the others have their scores (see :ref:`eval`): the F-measure of the boundaries at 3 and 0.5 seconds (F@3 and F@0.5), and the ones of the labels (PWF and Sf).
 
+``cnn`` was trained with most of these songs, so its scores are too high here: see the :ref:`benchmark <benchmark>` for the ones on songs that it wasn't trained with.
+
 The results aren't saved, unlike the ones of ``msaf.process``.
 To save them, use the *CSV* or *JAMS* links of each row.
 
