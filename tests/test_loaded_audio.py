@@ -88,3 +88,8 @@ def test_wrong_parameters(loaded):
 def test_annotated_beats(loaded):
     with pytest.raises(FeatureTypeNotFound):
         msaf.process(loaded[0], sr=loaded[1], annot_beats=True)
+
+
+def test_repr():
+    audio = msaf.io.AudioStruct(np.zeros(100), 22050)
+    assert repr(audio) == "AudioStruct(audio=<100 samples>, sr=22050)"

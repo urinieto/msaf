@@ -1,9 +1,12 @@
+import os
 from collections import namedtuple
+from configparser import ConfigParser, RawConfigParser
 
 import matplotlib
 from pytest import raises
 
 import msaf
+from msaf import configparser
 from msaf.configparser import (
     AddConfigVar,
     BoolParam,
@@ -171,3 +174,32 @@ def test_wrong_list_param():
     """Tests a wrong list param."""
     with raises(ValueError):
         AddConfigVar("new_var7", "doc", ListParam(42))
+
+
+def test_config_files(monkeypatch, tmp_path):
+    """The config files can be given in an environment variable."""
+    files = [str(tmp_path / "one"), str(tmp_path / "two")]
+    monkeypatch.setenv(msaf.MSAFRC_VAR, os.pathsep.join(files))
+    assert configparser.config_files_from_msafrc() == files
+    monkeypatch.delenv(msaf.MSAFRC_VAR)
+    default = os.path.expanduser(msaf.MSAFRC_FILE)
+    assert configparser.config_files_from_msafrc()[0] == default
+
+
+def test_value_from_config_file(monkeypatch):
+    """The values of the config file replace the default ones."""
+    for name, parser in (("msaf_cfg", ConfigParser), ("msaf_raw_cfg", RawConfigParser)):
+        cfg = parser()
+        cfg.read_string("[test_file]\nnumber = 7\npattern = %d.wav\n")
+        monkeypatch.setattr(configparser, name, cfg)
+    AddConfigVar("test_file.number", "doc", IntParam(3))
+    assert msaf.config.test_file.number == 7
+    # Not a valid interpolation, so the raw value is used
+    AddConfigVar("test_file.pattern", "doc", StrParam("x"))
+    assert msaf.config.test_file.pattern == "%d.wav"
+
+
+def test_callable_default():
+    """The default value can be computed when it's needed."""
+    AddConfigVar("test_callable", "doc", IntParam(lambda: 5))
+    assert msaf.config.test_callable == 5

@@ -2,6 +2,7 @@
 import os
 import shutil
 import sys
+import types
 
 import jams
 import numpy as np
@@ -9,7 +10,11 @@ import pytest
 
 import msaf
 from msaf.base import Features, FeatureTypes
-from msaf.exceptions import DownbeatEstimatorNotFound, FeatureTypeNotFound
+from msaf.exceptions import (
+    DownbeatEstimatorNotFound,
+    FeatureTypeNotFound,
+    NoAudioFileError,
+)
 from msaf.features import MFCC, PCP
 from msaf.input_output import FileStruct
 
@@ -225,3 +230,51 @@ def test_barwise_keys_exist():
     for algo_id in ids:
         algorithm = msaf.algorithms.get_algorithm(algo_id)
         assert set(algorithm.barwise_config) <= set(algorithm.default_config)
+
+
+def test_estimate_downbeats(monkeypatch):
+    """Beat This! is loaded once, and only its downbeats are used."""
+    loaded = []
+
+    class Audio2Beats:
+        def __init__(self, checkpoint_path, device, dbn):
+            loaded.append((checkpoint_path, device, dbn))
+
+        def __call__(self, audio, sr):
+            return np.arange(0, len(audio) / sr, 0.5), np.arange(0, len(audio) / sr, 2)
+
+    torch = types.SimpleNamespace(
+        cuda=types.SimpleNamespace(is_available=lambda: False)
+    )
+    inference = types.SimpleNamespace(Audio2Beats=Audio2Beats)
+    monkeypatch.setitem(sys.modules, "torch", torch)
+    monkeypatch.setitem(sys.modules, "beat_this", types.ModuleType("beat_this"))
+    monkeypatch.setitem(sys.modules, "beat_this.inference", inference)
+    msaf.downbeats._get_model.cache_clear()
+    try:
+        for _ in range(2):
+            downbeats = msaf.downbeats.estimate_downbeats(
+                np.zeros(8000), 1000, "small0"
+            )
+            np.testing.assert_allclose(downbeats, [0, 2, 4, 6])
+    finally:
+        msaf.downbeats._get_model.cache_clear()
+    assert loaded == [("small0", "cpu", False)]
+
+
+def test_no_audio(tmp_path):
+    with pytest.raises(NoAudioFileError):
+        PCP(FileStruct(str(tmp_path / "no.mp3")), FeatureTypes.est_barwise).features
+
+
+def test_downbeats_not_saved(song, tmp_path, estimator, monkeypatch, caplog):
+    """The features are still returned if the downbeats can't be saved."""
+    monkeypatch.setattr(msaf.config, "cache_dir", str(tmp_path / "cache"))
+    PCP(FileStruct(song), FeatureTypes.est_beatsync).features
+
+    def write(self, out_json):
+        raise PermissionError("read-only")
+
+    monkeypatch.setattr(Features, "_write_json", write)
+    assert len(PCP(FileStruct(song), FeatureTypes.est_barwise).features) > 0
+    assert "Couldn't save the downbeats" in caplog.text

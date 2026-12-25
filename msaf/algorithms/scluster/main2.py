@@ -3,8 +3,6 @@
 # Code source: Brian McFee
 # License: ISC
 
-from collections import defaultdict
-
 import librosa
 import numpy as np
 import scipy
@@ -137,50 +135,6 @@ def cluster(evecs, Cnorm, k, in_bound_idxs=None, min_seg=0):
     bound_idxs = list(np.append(bound_idxs, len(Cnorm) - 1))
 
     return bound_idxs, bound_segs
-
-
-def _reindex_labels(ref_int, ref_lab, est_int, est_lab):
-    # for each estimated label
-    #    find the reference label that is maximally overlaps with
-
-    score_map = defaultdict(int)
-
-    for r_int, r_lab in zip(ref_int, ref_lab):
-        for e_int, e_lab in zip(est_int, est_lab):
-            score_map[(e_lab, r_lab)] += max(
-                0, min(e_int[1], r_int[1]) - max(e_int[0], r_int[0])
-            )
-
-    r_taken = set()
-    e_map = dict()
-
-    hits = [(score_map[k], k) for k in score_map]
-    hits = sorted(hits, reverse=True)
-
-    while hits:
-        cand_v, (e_lab, r_lab) = hits.pop(0)
-        if r_lab in r_taken or e_lab in e_map:
-            continue
-        e_map[e_lab] = r_lab
-        r_taken.add(r_lab)
-
-    # Anything left over is unused
-    unused = set(est_lab) - set(ref_lab)
-
-    for e, u in zip(set(est_lab) - set(e_map.keys()), unused):
-        e_map[e] = u
-
-    return [e_map[e] for e in est_lab]
-
-
-def reindex(hierarchy):
-    new_hier = [hierarchy[0]]
-    for i in range(1, len(hierarchy)):
-        ints, labs = hierarchy[i]
-        labs = _reindex_labels(new_hier[i - 1][0], new_hier[i - 1][1], ints, labs)
-        new_hier.append((ints, labs))
-
-    return new_hier
 
 
 def do_segmentation(C, M, config, in_bound_idxs=None, dur=None):
