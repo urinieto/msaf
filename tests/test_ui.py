@@ -1,7 +1,10 @@
 """Tests of the web page (msaf ui)."""
 import json
 import os
+import runpy
 import shutil
+import socket
+import sys
 import threading
 from http.client import HTTPConnection
 from urllib.parse import quote
@@ -221,6 +224,43 @@ def test_uploads_are_deleted():
     shutil.copy(SONG, path)
     session.close()
     assert not os.path.exists(path)
+
+
+def test_uploads_in_use(monkeypatch, caplog):
+    """In Windows, the files that are open can't be deleted."""
+    session = Session()
+    cleanup = session._uploads.cleanup
+
+    def fail():
+        raise PermissionError("In use")
+
+    monkeypatch.setattr(session._uploads, "cleanup", fail)
+    session.close()
+    assert "Couldn't delete the temporary songs: In use" in caplog.text
+    cleanup()
+
+
+def test_interrupted_upload(client):
+    """A song that isn't received completely isn't added."""
+    songs = json.loads(client.get("/api/info")[2])["songs"]
+    header = (
+        f"POST /api/songs HTTP/1.1\r\nHost: 127.0.0.1:{client.port}\r\n"
+        "X-Name: partial.wav\r\nContent-Length: 1000\r\n\r\n"
+    )
+    with socket.create_connection(("127.0.0.1", client.port), timeout=10) as page:
+        page.sendall(header.encode() + b"only this")
+        page.shutdown(socket.SHUT_WR)
+        assert page.recv(100) == b""  # Closed, without an answer
+    assert json.loads(client.get("/api/info")[2])["songs"] == songs
+
+
+def test_module_command(monkeypatch, capsys):
+    monkeypatch.setattr(sys, "argv", ["msaf", "--version"])
+    monkeypatch.delitem(sys.modules, "msaf.cli")
+    with pytest.raises(SystemExit) as error:
+        runpy.run_module("msaf.cli", run_name="__main__")
+    assert error.value.code == 0
+    assert msaf.__version__ in capsys.readouterr().out
 
 
 def test_command(monkeypatch, capsys):
