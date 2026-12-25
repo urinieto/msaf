@@ -16,6 +16,7 @@ Boundary Algorithms
 
 .. automodule:: msaf.algorithms.cbm
 .. automodule:: msaf.algorithms.cc
+.. automodule:: msaf.algorithms.cnn
 .. automodule:: msaf.algorithms.foote
 .. automodule:: msaf.algorithms.cnmf
 .. automodule:: msaf.algorithms.olda

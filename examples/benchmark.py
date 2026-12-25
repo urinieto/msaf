@@ -24,6 +24,11 @@ are computed once, and saved in the ``features`` folder of each dataset. Use
 Each track runs in a single thread, so the times don't depend on the number of
 cores. cnmf, cc and siplca aren't deterministic, but each track uses the same
 random seed, so the results of a run can be reproduced.
+
+cnn was trained with songs of these datasets, so each track is evaluated with
+the network that wasn't trained with it (see ``cnn_folds.json``). If none of
+them was, as in SPAM, or in your own datasets, it's the average of the five
+networks, which is the default of the algorithm.
 """
 import os
 
@@ -38,7 +43,7 @@ for _var in [
     os.environ.setdefault(_var, "1")
 
 import argparse
-import tempfile
+import json
 import time
 
 import numpy as np
@@ -58,6 +63,7 @@ ALGORITHMS = [
     "siplca",
     "vmo",
     "cbm",
+    "cnn",
     "gt:fmc2d",
     "gt:scluster",
     "gt:cnmf",
@@ -65,6 +71,8 @@ ALGORITHMS = [
     "gt:siplca",
     "gt:vmo",
 ]
+# Network of cnn that wasn't trained with each track of the datasets
+CNN_FOLDS_FILE = os.path.join(os.path.dirname(__file__), "cnn_folds.json")
 METRICS = {
     "boundaries": {"HitRate_3F": "F@3", "HitRate_0.5F": "F@0.5"},
     "labels": {"Sf": "Sf", "PWF": "PWF"},
@@ -83,12 +91,28 @@ def get_task(algorithm):
     return "labels" if bounds == "gt" else "boundaries"
 
 
-def process_track(file_struct, bounds, labels, config, seed=123):
-    """Runs the algorithms on a track and returns how long they took."""
+def get_cnn_model(file_struct, folds):
+    """Network of cnn that wasn't trained with a track. `None`, which is the
+    average of the five ones, if none of them was."""
+    dataset_dir = os.path.dirname(os.path.dirname(file_struct.audio_file))
+    dataset = os.path.basename(os.path.abspath(dataset_dir))
+    track_id = os.path.splitext(os.path.basename(file_struct.audio_file))[0]
+    return folds.get(dataset, {}).get(track_id)
+
+
+def process_track(file_struct, bounds, labels, config, folds, seed=123):
+    """Runs the algorithms on a track, and returns the results of its
+    evaluation, with how long they took."""
+    config = dict(config)
+    if bounds == "cnn":
+        config["cnn_model"] = get_cnn_model(file_struct, folds)
     np.random.seed(seed)
     start = time.perf_counter()
-    msaf.run.process_track(file_struct, bounds, labels, dict(config))
-    return time.perf_counter() - start
+    msaf.run.process_track(file_struct, bounds, labels, config)
+    seconds = time.perf_counter() - start
+    config.pop("features", None)
+    results = msaf.eval.process_track(file_struct, bounds, labels, config)
+    return {**results, "time": seconds}
 
 
 def run_algorithm(dataset_dir, algorithm, feature, n_jobs, barwise=None):
@@ -101,25 +125,13 @@ def run_algorithm(dataset_dir, algorithm, feature, n_jobs, barwise=None):
     config["hier"] = False
     cache_dir = os.path.join(dataset_dir, "features")
     file_structs = io.get_dataset_files(dataset_dir, cache_dir)
-    times = msaf.utils.parallel_map(
-        process_track, file_structs, bounds, labels, config, n_jobs=n_jobs
+    with open(CNN_FOLDS_FILE, encoding="utf-8") as f:
+        folds = json.load(f)
+    results = msaf.utils.parallel_map(
+        process_track, file_structs, bounds, labels, config, folds, n_jobs=n_jobs
     )
-    track_ids = [
-        os.path.splitext(os.path.basename(f.audio_file))[0] for f in file_structs
-    ]
-    with tempfile.TemporaryDirectory() as tmp_dir:
-        # msaf.eval.process reads the results from out_file if it exists
-        results = msaf.eval.process(
-            dataset_dir,
-            boundaries_id=bounds,
-            labels_id=labels,
-            feature=feature,
-            barwise=barwise,
-            n_jobs=n_jobs,
-            out_file=os.path.join(tmp_dir, "results.csv"),
-        )
+    results = pd.DataFrame(results)
     results["track_id"] = results["track_id"].astype(str)
-    results["time"] = results["track_id"].map(dict(zip(track_ids, times)))
     return results.assign(
         dataset=os.path.basename(os.path.normpath(dataset_dir)), algorithm=algorithm
     )

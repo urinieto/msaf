@@ -12,6 +12,11 @@ To use the ``cbm`` algorithm, or the :ref:`barwise features <barwise>` with any 
 
     pip install "msaf[downbeats]"
 
+The ``cnn`` algorithm downloads its weights (16 MB) the first time that it's used.
+To use it without an internet connection, download `cnn-weights-v1.npz <https://github.com/urinieto/msaf/releases/download/cnn-weights-v1/cnn-weights-v1.npz>`_ from another computer, and set the directory where it is::
+
+    msaf.config.weights_dir = "my_weights"
+
 To install the latest version from the source code instead::
 
     git clone https://github.com/urinieto/msaf.git

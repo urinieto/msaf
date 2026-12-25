@@ -4,8 +4,42 @@ import os
 import librosa
 import mir_eval
 import numpy as np
+import pooch
 import scipy.io.wavfile
 from joblib import Parallel, delayed
+
+import msaf
+from msaf.exceptions import WeightsDownloadError
+
+
+def download_weights(url, sha256):
+    """Downloads the weights of a model, if they weren't already.
+
+    They're saved in `msaf.config.weights_dir`, or in the cache directory of
+    the user if it's empty, which is the default.
+
+    Parameters
+    ----------
+    url: str
+        Address of the file.
+    sha256: str
+        Hash of the file, to check that it's the right one.
+
+    Returns
+    -------
+    path: str
+        Path to the downloaded file.
+    """
+    weights_dir = msaf.config.weights_dir or pooch.os_cache("msaf")
+    file_name = url.split("/")[-1]
+    try:
+        return pooch.retrieve(url, f"sha256:{sha256}", file_name, weights_dir)
+    except OSError as error:  # Also the ones of the connection
+        raise WeightsDownloadError(
+            f"Couldn't download the weights of the model. Without an internet "
+            f"connection, download {url} from another computer, and save it in "
+            f"{weights_dir} (msaf.config.weights_dir). The error was: {error}"
+        ) from error
 
 
 def lognormalize(F, floor=0.1, min_db=-80):
