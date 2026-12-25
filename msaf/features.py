@@ -459,7 +459,7 @@ class PCP(Features):
         audio_harmonic, _ = self.compute_HPSS()
         pcp_cqt = (
             np.abs(
-                librosa.hybrid_cqt(
+                librosa.cqt(
                     audio_harmonic,
                     sr=self.sr,
                     hop_length=self.hop_length,
