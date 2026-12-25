@@ -14,11 +14,39 @@ See https://msaf.readthedocs.io for a complete reference manual and introductory
 
 ## Installation ##
 
-From the root folder, type:
-
-    pip install .
+    pip install msaf
 
 (Note: you may need to create and activate a Python virtual environment with `python -m venv .venv` and `source .venv/bin/activate` first, depending on your system configuration).
+
+To install the latest version from the source code, type `pip install .` from the root folder of this repository instead.
+
+## Quick Usage ##
+
+Find the segments of a song, and which ones are similar:
+
+```python
+import msaf
+
+boundaries, labels = msaf.process("my_song.mp3", boundaries_id="sf", labels_id="fmc2d")
+
+for start, end, label in zip(boundaries[:-1], boundaries[1:], labels):
+    print(f"{start:6.2f} - {end:6.2f}  {label}")
+```
+
+This prints the start and the end of each segment, in seconds, and its label. Similar segments have the same one:
+
+```
+...
+ 14.54 -  31.53  3
+ 31.53 -  47.69  0
+ 47.69 -  62.00  3
+ 62.00 -  82.90  2
+...
+```
+
+To listen to the result, add `sonify_bounds=True`: it writes the song with a click on each boundary to `out_bounds.wav`.
+
+The [tutorial](https://msaf.readthedocs.io/en/latest/tutorial.html) explains how to use other [algorithms](https://msaf.readthedocs.io/en/latest/algorithms.html) and [features](https://msaf.readthedocs.io/en/latest/features.html), process whole datasets, and evaluate the results.
 
 ## Benchmark ##
 
