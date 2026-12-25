@@ -8,6 +8,8 @@ on:
 
 jobs:
   build:
+    # Only the versions of MSAF (e.g., v1.0.0), not the weights of the models
+    if: github.event_name != 'release' || startsWith(github.event.release.tag_name, 'v')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
