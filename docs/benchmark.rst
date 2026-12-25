@@ -3,7 +3,8 @@
 Benchmark
 =========
 
-These are the results of the algorithms in MSAF, with their default parameters and the ``pcp`` features (synchronized to the beats, except for ``cbm``, which uses the :ref:`barwise features <barwise>` by default), on four of the datasets of `msaf-data <https://github.com/urinieto/msaf-data>`_ (see :ref:`datasets`).
+These are the results of the algorithms in MSAF, with their default parameters and the ``pcp`` features (``feature="pcp"``, synchronized to the beats, except for ``cbm``, which uses the :ref:`barwise features <barwise>` by default), on four of the datasets of `msaf-data <https://github.com/urinieto/msaf-data>`_ (see :ref:`datasets`).
+The results with the default features, ``structembs``, are :ref:`below <benchmark_embeddings>`.
 They can help you choose an algorithm for your data, or compare a new one with the existing ones.
 
 Datasets

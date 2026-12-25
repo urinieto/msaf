@@ -6,6 +6,13 @@ Features
 Multiple audio features are available in MSAF, mostly implemented using
 `librosa <https://github.com/librosa/librosa>`_.
 
+The default ones are ``structembs``, the :ref:`embeddings <embeddings>` of a neural network.
+Use the ``feature`` parameter to choose other ones, or ``default_feature`` in the config (see :ref:`config`) to always use them::
+
+    msaf.process(audio_file, boundaries_id="sf", feature="pcp")
+
+Most of the boundary algorithms are more accurate with ``structembs``, but ``sf`` is more accurate with ``pcp``, and so are the labels of ``fmc2d``, ``cc``, and ``vmo`` (see the :ref:`benchmark <benchmark_embeddings>`).
+
 Saving the Features
 -------------------
 

@@ -376,3 +376,13 @@ def test_very_short_audio(tmp_path, dur):
     pcp = Features.select_features("pcp", msaf.io.FileStruct(short_file), False, False)
     pcp.features
     assert np.all(pcp._est_beats_times <= dur)
+
+
+def test_defaults():
+    """Without parameters, the boundaries are from cnn, with structembs."""
+    est_file = msaf.io.FileStruct(audio_file).est_file
+    times, _ = msaf.process(audio_file)
+    config = msaf.io.get_configuration("structembs", False, False, "cnn", None)
+    config["hier"] = False
+    saved = msaf.io.read_estimations(est_file, "cnn", None, **config)
+    np.testing.assert_allclose(msaf.utils.intervals_to_times(saved[0]), times)

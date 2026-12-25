@@ -27,20 +27,22 @@ Find the segments of a song, and which ones are similar:
 ```python
 import msaf
 
-boundaries, labels = msaf.process("my_song.mp3", boundaries_id="sf", labels_id="fmc2d")
+boundaries, labels = msaf.process("my_song.mp3", labels_id="fmc2d")
 
 for start, end, label in zip(boundaries[:-1], boundaries[1:], labels):
     print(f"{start:6.2f} - {end:6.2f}  {label}")
 ```
 
-This prints the start and the end of each segment, in seconds, and its label. Similar segments have the same one:
+The first time, it downloads the weights of its neural networks (about 30 MB). This prints the start and the end of each segment, in seconds, and its label. Similar segments have the same one:
 
 ```
 ...
- 14.54 -  31.53  3
- 31.53 -  47.69  0
- 47.69 -  62.00  3
- 62.00 -  82.90  2
+ 30.14 -  40.22  3
+ 40.22 -  53.64  1
+ 53.64 -  65.85  4
+ 65.85 -  83.13  0
+ 83.13 -  96.60  1
+ 96.60 - 106.67  3
 ...
 ```
 

@@ -64,8 +64,8 @@ async function start() {
   const plain = (names) => names.map((name) => [name, name]);
   fillSelect($("boundaries"), plain(info.boundaries), info.default_boundaries);
   fillSelect($("labels"), [["", "None"], ...plain(info.labels)], "fmc2d");
-  fillSelect($("feature"), plain(info.features), "pcp");
-  fillSelect($("similarity-feature"), plain(info.features), "pcp");
+  fillSelect($("feature"), plain(info.features), info.default_feature);
+  fillSelect($("similarity-feature"), plain(info.features), info.default_feature);
   if (!info.bars) {
     const option = $("sync").querySelector("[value=bar]");
     option.disabled = true;

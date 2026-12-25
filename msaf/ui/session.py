@@ -222,6 +222,7 @@ class Session:
             "labels": sorted(io.get_all_label_algorithms()),
             "features": sorted(features_registry),
             "default_boundaries": msaf.config.default_bound_id,
+            "default_feature": msaf.config.default_feature,
             "bars": importlib.util.find_spec("beat_this") is not None,
             "songs": [song.name for song in self.songs],
         }

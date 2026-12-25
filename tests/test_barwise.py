@@ -189,7 +189,9 @@ def test_cbm_default(song, cache, estimator):
     assert not is_barwise("cbm", framesync=True)
     assert not is_barwise("cbm", multibeat=True)
 
-    params = dict(boundaries_id="cbm", labels_id="fmc2d", cache_dir=cache)
+    params = dict(
+        boundaries_id="cbm", labels_id="fmc2d", feature="pcp", cache_dir=cache
+    )
     default = msaf.process(song, **params)
     barwise = msaf.process(song, barwise=True, **params)
     np.testing.assert_array_equal(default[0], barwise[0])

@@ -337,7 +337,7 @@ def process(
     annot_beats=False,
     framesync=False,
     multibeat=False,
-    feature="pcp",
+    feature=msaf.config.default_feature,
     hier=False,
     save=False,
     out_file=None,

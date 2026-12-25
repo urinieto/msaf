@@ -197,19 +197,21 @@ def test_get_results_file_name():
 
 
 def test_process():
+    params = dict(boundaries_id="sf", feature="pcp")  # The ones in the fixtures
+
     # Single File Mode
-    res = E.process("fixtures/Sargon_test/audio/Mindless_cut.mp3")
+    res = E.process("fixtures/Sargon_test/audio/Mindless_cut.mp3", **params)
     assert isinstance(res, pd.DataFrame)
     assert len(res) == 1
 
     # Collection Mode
-    res = E.process("fixtures/Sargon_test/")
+    res = E.process("fixtures/Sargon_test/", **params)
     assert isinstance(res, pd.DataFrame)
     assert len(res) == 2
 
     # Saving results to default file
     config = {"feature": "pcp", "framesync": False, "annot_beats": False}
-    res = E.process("fixtures/Sargon_test/", config=config, save=True)
+    res = E.process("fixtures/Sargon_test/", **params, config=config, save=True)
     out_file = E.get_results_file_name("sf", None, config, 0)
     assert isinstance(res, pd.DataFrame)
     assert len(res) == 2
@@ -219,7 +221,7 @@ def test_process():
     # Saving results to custom file
     out_file = "my_fancy_file.csv"
     res = E.process(
-        "fixtures/Sargon_test/", config=config, save=True, out_file=out_file
+        "fixtures/Sargon_test/", **params, config=config, save=True, out_file=out_file
     )
     assert isinstance(res, pd.DataFrame)
     assert len(res) == 2
@@ -227,6 +229,6 @@ def test_process():
 
     # Do it again, this time it shouldn't compute anything, simply read file
     res = E.process(
-        "fixtures/Sargon_test/", config=config, save=True, out_file=out_file
+        "fixtures/Sargon_test/", **params, config=config, save=True, out_file=out_file
     )
     os.remove(out_file)

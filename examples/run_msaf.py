@@ -21,7 +21,7 @@ if __name__ == "__main__":
         "-f",
         action="store",
         dest="feature",
-        default="pcp",
+        default=msaf.config.default_feature,
         type=str,
         help="Type of features",
         choices=msaf.features_registry.keys(),

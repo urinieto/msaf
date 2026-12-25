@@ -89,8 +89,9 @@ import MSAF and print the config variable, as in:
 
 .. attribute:: default_bound_id
 
-    String value: either ``'sf'``, ``'cnmf'``, ``'foote'``, ``'olda'``,
-    ``'scluster'``, ``'gt'``
+    String value: either ``'cnn'`` (default), ``'cbm'``, ``'cc'``, ``'cnmf'``,
+    ``'foote'``, ``'olda'``, ``'scluster'``, ``'sf'``, ``'siplca'``, ``'vmo'``,
+    ``'gt'``
 
     This is the identifier for the boundary algorithm to use.
     If ``'gt'`` is used the reference boundaries will be read instead of computed.
@@ -98,11 +99,19 @@ import MSAF and print the config variable, as in:
 
 .. attribute:: default_label_id
 
-    String value: either ``None``, ``'cnmf'``, ``'fmc2d'``, ``'scluster'``
+    String value: either ``None`` (default), ``'cc'``, ``'cnmf'``, ``'fmc2d'``,
+    ``'scluster'``, ``'siplca'``, ``'vmo'``
 
     This is the identifier for the label algorithm to use.
     If ``None`` is used, no label algorithm will be applied.
     See the :doc:`algorithms` section for more information.
+
+.. attribute:: default_feature
+
+    String value, default: ``'structembs'``
+
+    This is the identifier of the features to use.
+    See the :doc:`features` section for more information.
 
 .. attribute:: sample_rate
 
