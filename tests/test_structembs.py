@@ -104,3 +104,15 @@ def test_process(tmp_path, boundaries_id, labels_id):
     saved_times, saved_labels = msaf.process(SONG, **params)
     np.testing.assert_array_equal(times, saved_times)
     assert labels == saved_labels
+
+
+def test_blocks():
+    """The size of the blocks doesn't change the embeddings."""
+    model = structembs.load_model()
+    n_steps = (40 + structembs.N_BEATS - 1) * structembs.STEPS_PER_BEAT
+    inputs = np.random.RandomState(0).randn(n_steps, structembs.N_BINS)
+    inputs = (inputs * model["std"] + model["mean"]).astype(np.float32)
+    whole = structembs.run_network(model, inputs, block=n_steps)
+    for block in (structembs.POOL_TIME * 5, 512):
+        blocks = structembs.run_network(model, inputs, block=block)
+        np.testing.assert_allclose(blocks, whole, atol=1e-5)
