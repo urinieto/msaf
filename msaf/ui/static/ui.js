@@ -3,6 +3,7 @@ const $ = (id) => document.getElementById(id);
 const audio = $("audio");
 const METRICS = { "HitRate_3F": "F@3", "HitRate_0.5F": "F@0.5", PWF: "PWF", Sf: "Sf" };
 let info, song = null, songId = -1, duration = 0, lanes = [], shown = null, busy = 0;
+let pending = null;  // Result that is being computed
 
 /* ---------- Helpers ---------- */
 
@@ -35,6 +36,7 @@ const color = (name) => getComputedStyle(document.documentElement).getPropertyVa
 async function working(message, task) {
   busy += 1;
   $("status").textContent = message;
+  $("busy").hidden = false;
   $("error").hidden = true;
   $("run-button").disabled = true;
   try {
@@ -45,7 +47,7 @@ async function working(message, task) {
     return null;
   } finally {
     busy -= 1;
-    if (!busy) { $("status").textContent = ""; $("run-button").disabled = false; }
+    if (!busy) { $("status").textContent = ""; $("busy").hidden = true; $("run-button").disabled = false; }
   }
 }
 
@@ -107,14 +109,17 @@ async function openSong(id) {
   $("song").value = id;
   $("empty").hidden = true;
   $("work").hidden = false;
+  pending = null;
   $("timeline").classList.add("loading");
   const analysis = await working("Opening the song…", () => getJson(`api/songs/${id}/analysis`));
-  if (!analysis || id !== songId) return;
+  if (id !== songId) return;
+  $("timeline").classList.toggle("loading", !analysis);
+  $("opening").hidden = !analysis;
+  if (!analysis) return;
   song = { ...analysis, beats: [] };
   duration = analysis.duration;
   audio.src = `api/songs/${id}/audio`;
   $("wave").setAttribute("aria-valuemax", Math.round(duration));
-  $("timeline").classList.remove("loading");
   $("similarity").querySelector("canvas").width = 0;
   $("reference-label").hidden = analysis.references.length < 2;
   fillSelect($("reference"), analysis.references.map((_, i) => [i, `annotation ${i + 1}`]), 0);
@@ -148,18 +153,37 @@ async function findSections() {
     feature: $("feature").value,
     barwise: sync === "default" ? null : sync === "bar",
   };
+  const names = [...new Set([params.boundaries_id, params.labels_id].filter(Boolean))].join(" + ");
   const slow = lanes.some((lane) => !lane.reference) ? "" : " The first time takes longer.";
-  const result = await working(`Finding the sections…${slow}`, () =>
+  const current = pending = { title: names, settings: params.feature, slow, start: Date.now() };
+  drawLanes();
+  const result = await working("Finding the sections…", () =>
     getJson(`api/songs/${id}/segment`, {
       method: "POST", body: JSON.stringify(params), headers: { "Content-Type": "application/json" },
     }));
-  if (!result || id !== songId) return;
-  const title = result.labels_id && result.labels_id !== result.boundaries_id ? `${result.boundaries_id} + ${result.labels_id}` : result.boundaries_id;
-  const lane = { ...result, title, settings: `${result.feature}, ${result.barwise ? "bars" : "beats"}${result.labels_id ? "" : ", no labels"}` };
+  if (id !== songId) return;
+  if (pending === current) pending = null;
+  if (!result) return drawLanes();
+  const lane = { ...result, title: names, settings: `${result.feature}, ${result.barwise ? "bars" : "beats"}${result.labels_id ? "" : ", no labels"}` };
   const same = lanes.findIndex((other) => other.title === lane.title && other.settings === lane.settings);
   if (same >= 0) lanes[same] = lane; else lanes.push(lane);
   shown = lane;
   drawLanes();
+}
+
+/* Row of the result that is being computed, with the seconds that it takes */
+function pendingRow() {
+  const text = element("span");
+  const { slow, start } = pending;
+  const update = () => { text.textContent = `Finding the sections… ${Math.floor((Date.now() - start) / 1000)} s.${slow}`; };
+  update();
+  const timer = setInterval(() => (text.isConnected ? update() : clearInterval(timer)), 500);
+  return [
+    element("div", { className: "name lane-name" },
+      element("div", { className: "title" }, element("strong", { textContent: pending.title })),
+      element("div", { className: "detail", textContent: pending.settings })),
+    element("div", { className: "track lane pending", ariaHidden: "true" }, element("span", { className: "spinner" }), text),
+  ];
 }
 
 /* Same color for the sections of different lanes that overlap the most: the
@@ -246,7 +270,7 @@ function drawLanes() {
     });
     track.append(...lane.nodes);
     return [name, track];
-  }));
+  }), ...(pending ? pendingRow() : []));
   drawGrid();
   movePlayhead();
 }
@@ -304,6 +328,7 @@ async function loadSimilarity() {
   if (!matrix || id !== songId || feature !== $("similarity-feature").value) return;
   song.similarity = matrix;
   drawSimilarity();
+  drawGrid();
   $("similarity").classList.remove("loading");
 }
 
@@ -326,7 +351,8 @@ function drawSimilarity() {
 
 function drawGrid() {
   $("shown").textContent = shown ? `The orange lines are the boundaries of ${shown.title}.` : "";
-  $("grid").replaceChildren(...(shown ? shown.segments.slice(1) : []).flatMap(({ start }) => {
+  const visible = shown && song?.similarity;
+  $("grid").replaceChildren(...(visible ? shown.segments.slice(1) : []).flatMap(({ start }) => {
     const row = element("i"), column = element("i");
     Object.assign(row.style, { top: percent(start), left: 0, right: 0, height: "1px" });
     Object.assign(column.style, { left: percent(start), top: 0, bottom: 0, width: "1px" });

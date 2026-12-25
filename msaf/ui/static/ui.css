@@ -69,7 +69,16 @@ canvas { display: block; width: 100%; height: 100%; }
 #similarity-name select { max-width: 100%; }
 #grid { position: absolute; inset: 0; pointer-events: none; }
 #grid i { position: absolute; background: var(--c2); opacity: .8; }
-.loading { opacity: .4; }
+.loading > :not(.loader), .loading > #lanes > * { opacity: .25; }
+.loader { display: none; position: absolute; left: 0; right: 0; top: 90px; z-index: 1; flex-direction: column; align-items: center; gap: 14px; font-size: 16px; font-weight: 600; }
+.loading > .loader { display: flex; }
+#timeline.loading #similarity .loader { display: none; }
+.spinner { display: inline-block; flex: none; width: 16px; height: 16px; border: 3px solid var(--line); border-top-color: var(--accent); border-radius: 50%; animation: spin .9s linear infinite; }
+.loader .spinner { width: 52px; height: 52px; border-width: 5px; }
+#busy { margin-right: -8px; }
+.pending { display: flex; align-items: center; gap: 10px; padding: 0 14px; border-radius: 4px; background: var(--page); color: var(--ink-2); font-variant-numeric: tabular-nums; }
+@keyframes spin { to { transform: rotate(1turn); } }
+@media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 4s; } }
 #overlay { position: absolute; top: 8px; bottom: 16px; left: var(--name); right: 16px; pointer-events: none; }
 #playhead, #cursor { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--ink); }
 #cursor { width: 1px; background: var(--ink-2); }

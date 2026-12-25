@@ -33,7 +33,7 @@
         <option value="bar">Bar</option>
       </select></label>
       <button class="primary" id="run-button">Find sections</button>
-      <span id="status" role="status"></span>
+      <span id="busy" class="spinner" aria-hidden="true" hidden></span><span id="status" role="status"></span>
     </form>
 
     <div id="player">
@@ -55,8 +55,9 @@
         <p><span id="points">Dark</span> points are moments that sound alike. Sections look like blocks, and repetitions like diagonal lines.</p>
         <p id="shown"></p>
       </div>
-      <div class="track" id="similarity"><canvas></canvas><div id="grid"></div></div>
+      <div class="track" id="similarity"><canvas></canvas><div id="grid"></div><div class="loader" aria-hidden="true"><span class="spinner"></span>Comparing all the moments of the song…</div></div>
       <div id="overlay" aria-hidden="true"><div id="playhead"></div><div id="cursor" hidden></div></div>
+      <div class="loader" id="opening" aria-hidden="true"><span class="spinner"></span>Opening the song…</div>
     </div>
   </div>
 </main>
