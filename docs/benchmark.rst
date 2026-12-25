@@ -173,7 +173,7 @@ vmo       0.620      0.718 0.670      0.628
 Embeddings
 ----------
 
-The same results with the :ref:`structural embeddings <embeddings>` (``feature="structuralembs"``), synchronized to the beats, except for ``cbm``.
+The same results with the :ref:`structural embeddings <embeddings>` (``feature="structembs"``), synchronized to the beats, except for ``cbm``.
 ``olda``, ``scluster``, and ``cnn`` don't use the selected features.
 
 Compared with ``pcp``, ``cbm``, ``foote``, and ``cnmf`` find better boundaries in all the datasets, both at 3 and at 0.5 seconds, and ``siplca`` at 3 seconds.

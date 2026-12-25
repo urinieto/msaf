@@ -12,8 +12,8 @@ To use the ``cbm`` algorithm, or the :ref:`barwise features <barwise>` with any 
 
     pip install "msaf[downbeats]"
 
-The ``cnn`` algorithm and the ``structuralembs`` :ref:`embeddings <embeddings>` download their weights (about 15 MB each) the first time that they're used.
-To use them without an internet connection, download `cnn-weights-v1.npz <https://github.com/urinieto/msaf/releases/download/cnn-weights-v1/cnn-weights-v1.npz>`_ and `structuralembs-weights-v1.npz <https://github.com/urinieto/msaf/releases/download/structuralembs-weights-v1/structuralembs-weights-v1.npz>`_ from another computer, and set the directory where they are::
+The ``cnn`` algorithm and the ``structembs`` :ref:`embeddings <embeddings>` download their weights (about 15 MB each) the first time that they're used.
+To use them without an internet connection, download `cnn-weights-v1.npz <https://github.com/urinieto/msaf/releases/download/cnn-weights-v1/cnn-weights-v1.npz>`_ and `structembs-weights-v1.npz <https://github.com/urinieto/msaf/releases/download/structembs-weights-v1/structembs-weights-v1.npz>`_ from another computer, and set the directory where they are::
 
     msaf.config.weights_dir = "my_weights"
 

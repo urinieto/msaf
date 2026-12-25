@@ -1,4 +1,4 @@
-"""Tests of the StructuralEmbs features."""
+"""Tests of the StructEmbs features."""
 import os
 
 import librosa
@@ -7,9 +7,9 @@ import pytest
 from scipy.signal import correlate
 
 import msaf
-from msaf import structuralembs
+from msaf import structembs
 from msaf.base import FeatureTypes
-from msaf.features import StructuralEmbs
+from msaf.features import StructEmbs
 
 SONG = os.path.join("fixtures", "Sargon_test", "audio", "Mindless_cut.mp3")
 
@@ -29,9 +29,9 @@ def pool(x, n_bands, n_times):
 
 def test_run_network():
     """The same as computing the dense layers on the beats around each one."""
-    model = structuralembs.load_model()
+    model = structembs.load_model()
     inputs = np.random.RandomState(0).rand(5 * 64, 72).astype(np.float32)
-    result = structuralembs.run_network(model, inputs)
+    result = structembs.run_network(model, inputs)
     assert result.shape == (2, 128)
 
     x = ((inputs - model["mean"]) / model["std"]).T[None]
@@ -49,36 +49,32 @@ def test_run_network():
 
 def test_sample_beats():
     """The steps are evenly spaced in each beat, whatever its length."""
-    fps = structuralembs.SR / structuralembs.HOP
+    fps = structembs.SR / structembs.HOP
     ramp = np.repeat(np.arange(1000, dtype=np.float32)[:, None], 72, axis=1)
     beats = np.array([200, 264, 392]) / fps
-    inputs = structuralembs.sample_beats(ramp, beats)
+    inputs = structembs.sample_beats(ramp, beats)
     assert inputs.shape == ((3 + 3) * 64, 72)
     # Two beats before the first one, with its length
     np.testing.assert_allclose(inputs[:192, 0], np.arange(72, 264), atol=1e-2)
     np.testing.assert_allclose(inputs[192:, 0], np.arange(264, 648, 2), atol=1e-2)
     # Outside of the track, the first and last frames are repeated
-    inputs = structuralembs.sample_beats(ramp[:300], beats)
+    inputs = structembs.sample_beats(ramp[:300], beats)
     assert np.all(inputs[-64:] == 299)
 
 
 def test_compute_cqt_resamples():
     audio, sr = librosa.load(SONG, sr=44100, duration=5)
-    cqt = structuralembs.compute_cqt(audio, sr)
-    audio = librosa.resample(audio, orig_sr=sr, target_sr=structuralembs.SR)
-    np.testing.assert_allclose(
-        cqt, structuralembs.compute_cqt(audio, structuralembs.SR)
-    )
-    assert cqt.shape == (1 + len(audio) // structuralembs.HOP, structuralembs.N_BINS)
+    cqt = structembs.compute_cqt(audio, sr)
+    audio = librosa.resample(audio, orig_sr=sr, target_sr=structembs.SR)
+    np.testing.assert_allclose(cqt, structembs.compute_cqt(audio, structembs.SR))
+    assert cqt.shape == (1 + len(audio) // structembs.HOP, structembs.N_BINS)
     assert 0 <= cqt.min() and cqt.max() == 1
 
 
 @pytest.mark.parametrize("beat_times", [[], [0.7]])
 def test_without_beats(beat_times):
     audio = 0.1 * np.random.RandomState(0).randn(5 * 22050)
-    result, times = structuralembs.compute_embeddings(
-        audio, 22050, np.array(beat_times)
-    )
+    result, times = structembs.compute_embeddings(audio, 22050, np.array(beat_times))
     np.testing.assert_allclose(times, np.arange(11) / 2)
     assert result.shape == (11, 128)
     assert np.all(np.isfinite(result))
@@ -86,12 +82,12 @@ def test_without_beats(beat_times):
 
 def test_features():
     file_struct = msaf.io.FileStruct(SONG)
-    feats = StructuralEmbs(file_struct, FeatureTypes.framesync)
+    feats = StructEmbs(file_struct, FeatureTypes.framesync)
     pcp = msaf.features.PCP(file_struct, FeatureTypes.framesync)
     assert feats.features.shape == (len(pcp.features), 128)
     # At a beat, it's the embedding of the beat
     beat_times, beat_frames = feats.estimate_beats()
-    expected, _ = structuralembs.compute_embeddings(feats._audio, feats.sr, beat_times)
+    expected, _ = structembs.compute_embeddings(feats._audio, feats.sr, beat_times)
     np.testing.assert_allclose(feats.features[beat_frames], expected, atol=1e-6)
 
 
@@ -101,7 +97,7 @@ def test_features():
 def test_process(tmp_path, boundaries_id, labels_id):
     """The results are the same with the saved features."""
     params = dict(boundaries_id=boundaries_id, labels_id=labels_id)
-    params.update(feature="structuralembs", cache_dir=str(tmp_path))
+    params.update(feature="structembs", cache_dir=str(tmp_path))
     times, labels = msaf.process(SONG, **params)
     assert len(times) > 2
     assert len(labels) == len(times) - 1

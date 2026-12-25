@@ -1,4 +1,4 @@
-"""Convolutional network of the StructuralEmbs features.
+"""Convolutional network of the StructEmbs features.
 
 The network was trained with PyTorch, but it's small enough to run it with
 NumPy, so that MSAF doesn't need it.
@@ -11,9 +11,9 @@ import numpy as np
 from msaf.utils import download_weights
 
 # Weights of the network, which are downloaded the first time they're needed
-WEIGHTS_FILE = "structuralembs-weights-v1.npz"
+WEIGHTS_FILE = "structembs-weights-v1.npz"
 WEIGHTS_URL = (
-    "https://github.com/urinieto/msaf/releases/download/structuralembs-weights-v1/"
+    "https://github.com/urinieto/msaf/releases/download/structembs-weights-v1/"
     + WEIGHTS_FILE
 )
 WEIGHTS_SHA256 = "69f4c0c5c1e1f1daa9e202209802cfa7663aaa95fb4081bb52c33b080c9323dc"

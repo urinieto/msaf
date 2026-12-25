@@ -61,9 +61,9 @@ They can be found in the ``config_barwise`` dictionary of the ``config.py`` file
 Embeddings
 ----------
 
-The embeddings are the output of a neural network. For now, there is one type of them, ``structuralembs``, which are trained to find the structure of the songs::
+The embeddings are the output of a neural network. For now, there is one type of them, ``structembs``, which are trained to find the structure of the songs::
 
-    msaf.process(audio_file, boundaries_id="foote", feature="structuralembs")
+    msaf.process(audio_file, boundaries_id="foote", feature="structembs")
 
 They're based on the ones of `McCallum (2019) <https://arxiv.org/abs/2108.12955>`_.
 The network learned, without any annotations, that the beats that are close to each other in a song should be similar, and the ones that are far away should be different.

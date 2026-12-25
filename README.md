@@ -67,7 +67,7 @@ Boundaries (F-measure of the hit rate at 3 seconds):
 | cbm*      | 0.581      | 0.477 | 0.586      | 0.501  | 0.07    |
 | cnn**     | 0.713      | 0.577 | 0.718      | 0.631  | 1.18    |
 
-\* `cbm` uses a row of features for each bar by default, instead of each beat. The documentation has the results of the other algorithms [with bars](https://msaf.readthedocs.io/en/latest/benchmark.html#barwise-features), which are more precise in most of the cases. Some algorithms, like `foote` and `cbm`, are more accurate [with the `structuralembs` embeddings](https://msaf.readthedocs.io/en/latest/benchmark.html#embeddings).
+\* `cbm` uses a row of features for each bar by default, instead of each beat. The documentation has the results of the other algorithms [with bars](https://msaf.readthedocs.io/en/latest/benchmark.html#barwise-features), which are more precise in most of the cases. Some algorithms, like `foote` and `cbm`, are more accurate [with the `structembs` embeddings](https://msaf.readthedocs.io/en/latest/benchmark.html#embeddings).
 
 \*\* `cnn` is a neural network, trained with songs of all these datasets but SPAM. Each track is evaluated with a network that wasn't trained with it.
 

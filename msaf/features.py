@@ -13,7 +13,7 @@ Here is a list of all the available features:
     PCP
     Tonnetz
     Tempogram
-    StructuralEmbs
+    StructEmbs
     Features
 """
 
@@ -22,7 +22,7 @@ import numpy as np
 
 from msaf import config
 from msaf.base import Features
-from msaf.structuralembs import WEIGHTS_FILE, compute_embeddings
+from msaf.structembs import WEIGHTS_FILE, compute_embeddings
 from msaf.exceptions import FeatureParamsError
 
 
@@ -631,7 +631,7 @@ class Tempogram(Features):
         ).T
 
 
-class StructuralEmbs(Features):
+class StructEmbs(Features):
     """This class contains the embeddings of a neural network that learned,
     without any annotations, that beats that are close to each other should be
     similar, and the ones that are far away should be different.
@@ -686,7 +686,7 @@ class StructuralEmbs(Features):
     @classmethod
     def get_id(cls):
         """Identifier of these features."""
-        return "structuralembs"
+        return "structembs"
 
     def compute_features(self):
         """Actual implementation of the features.
