@@ -31,16 +31,16 @@ F@3, and seconds per track:
 ========= ========== ===== ========== ====== =======
 Algorithm BeatlesTUT SPAM  Isophonics SALAMI Seconds
 ========= ========== ===== ========== ====== =======
-sf        0.680      0.454 0.645      0.536  1.31
-foote     0.571      0.443 0.581      0.528  0.21
-olda      0.598      0.477 0.604      0.542  1.24
-scluster  0.608      0.469 0.586      0.497  0.80
-cnmf      0.544      0.425 0.535      0.463  1.64
-cc        0.594      0.466 0.593      0.516  0.32
-siplca    0.549      0.428 0.538      0.473  0.66
-vmo       0.437      0.371 0.452      0.401  0.58
-cbm       0.581      0.477 0.586      0.501  0.07
-cnn       0.713      0.577 0.718      0.631  1.18
+sf        0.688      0.472 0.653      0.547  1.16
+foote     0.576      0.452 0.575      0.532  0.05
+olda      0.615      0.485 0.613      0.538  0.93
+scluster  0.599      0.468 0.578      0.509  0.47
+cnmf      0.538      0.427 0.539      0.470  1.79
+cc        0.593      0.466 0.587      0.525  0.14
+siplca    0.558      0.444 0.551      0.482  0.46
+vmo       0.430      0.386 0.445      0.404  0.38
+cbm       0.572      0.467 0.578      0.498  0.07
+cnn       0.722      0.584 0.718      0.638  0.99
 ========= ========== ===== ========== ====== =======
 
 F@0.5:
@@ -48,21 +48,22 @@ F@0.5:
 ========= ========== ===== ========== ======
 Algorithm BeatlesTUT SPAM  Isophonics SALAMI
 ========= ========== ===== ========== ======
-sf        0.338      0.207 0.318      0.261
-foote     0.308      0.230 0.319      0.286
-olda      0.399      0.305 0.400      0.361
-scluster  0.378      0.303 0.358      0.327
-cnmf      0.280      0.224 0.288      0.254
-cc        0.282      0.212 0.287      0.254
-siplca    0.308      0.248 0.314      0.285
-vmo       0.210      0.171 0.230      0.204
-cbm       0.386      0.271 0.441      0.343
-cnn       0.532      0.419 0.542      0.465
+sf        0.328      0.225 0.315      0.265
+foote     0.307      0.242 0.319      0.286
+olda      0.420      0.318 0.412      0.360
+scluster  0.377      0.306 0.356      0.330
+cnmf      0.275      0.206 0.284      0.259
+cc        0.271      0.215 0.271      0.259
+siplca    0.331      0.243 0.320      0.286
+vmo       0.210      0.187 0.224      0.204
+cbm       0.381      0.271 0.432      0.344
+cnn       0.539      0.425 0.542      0.470
 ========= ========== ===== ========== ======
 
 ``cnn`` is the only algorithm that was trained with songs of these datasets (and of `Harmonix <https://github.com/urinieto/harmonixset>`_), so its results need some care.
 It has five networks, each trained without a fifth of the songs, and each track is evaluated with the one that wasn't trained with it, nor with any duplicate of it that we found in the other datasets.
 None of them was trained with the songs of SPAM, where the results are the ones of the average of the five networks, which is what the algorithm uses by default.
+The songs of an artist can be both in the training and in the evaluation, so the results on BeatlesTUT and Isophonics, which have many songs of the Beatles, could be optimistic.
 
 Labels
 ------
@@ -75,12 +76,12 @@ Sf, and seconds per track:
 ========= ========== ===== ========== ====== =======
 Algorithm BeatlesTUT SPAM  Isophonics SALAMI Seconds
 ========= ========== ===== ========== ====== =======
-fmc2d     0.875      0.808 0.882      0.776  0.26
-scluster  0.782      0.741 0.765      0.709  0.82
-cnmf      0.801      0.714 0.788      0.716  0.90
-cc        0.847      0.761 0.826      0.744  0.33
-siplca    0.821      0.752 0.806      0.727  0.69
-vmo       0.794      0.853 0.836      0.771  0.60
+fmc2d     0.871      0.811 0.881      0.777  0.07
+scluster  0.764      0.739 0.752      0.710  0.48
+cnmf      0.796      0.725 0.779      0.719  0.90
+cc        0.841      0.763 0.829      0.747  0.15
+siplca    0.828      0.769 0.816      0.732  0.46
+vmo       0.798      0.861 0.841      0.772  0.38
 ========= ========== ===== ========== ====== =======
 
 PWF:
@@ -88,12 +89,12 @@ PWF:
 ========= ========== ===== ========== ======
 Algorithm BeatlesTUT SPAM  Isophonics SALAMI
 ========= ========== ===== ========== ======
-fmc2d     0.794      0.678 0.798      0.688
-scluster  0.724      0.609 0.686      0.634
-cnmf      0.740      0.578 0.703      0.651
-cc        0.783      0.635 0.737      0.669
-siplca    0.746      0.625 0.707      0.649
-vmo       0.618      0.717 0.678      0.636
+fmc2d     0.788      0.685 0.797      0.688
+scluster  0.700      0.612 0.671      0.635
+cnmf      0.734      0.602 0.694      0.653
+cc        0.778      0.634 0.741      0.673
+siplca    0.756      0.650 0.725      0.655
+vmo       0.626      0.737 0.687      0.638
 ========= ========== ===== ========== ======
 
 .. _benchmark_barwise:
@@ -104,9 +105,9 @@ Barwise features
 The same results with the :ref:`barwise features <barwise>` (``barwise=True``), with the downbeats estimated with Beat This!.
 ``olda`` doesn't support them.
 
-Compared with the beats, most of the algorithms place the boundaries more precisely: F@0.5 is higher in all the datasets with ``sf``, ``foote``, ``cnmf``, ``cc``, ``vmo``, and ``cnn``.
-F@3 changes less, and it's lower with ``cc`` and ``siplca``.
-The labels of ``scluster`` are better in all the datasets, and the ones of ``fmc2d``, the most accurate algorithm with the beats, are worse in most of them. The rest change less.
+Compared with the beats, most of the algorithms place the boundaries more precisely: F@0.5 is higher in all the datasets with ``sf``, ``foote``, ``cnmf``, ``cc``, and ``vmo``, and in all but SPAM with ``cnn``.
+F@3 changes less, and it's lower with ``cnmf``, ``cc``, and ``siplca``.
+The labels of ``scluster`` are better in all the datasets, and the ones of ``fmc2d``, the most accurate algorithm with the beats, are worse. The rest change less in most of the cases.
 
 The results on BeatlesTUT and Isophonics (which also has the Beatles) could be optimistic, since Beat This! may have been trained with some of these tracks.
 On SALAMI, 18 tracks have too few bars to be segmented, and count as a single segment.
@@ -116,15 +117,15 @@ Boundaries, F@3, and seconds per track:
 ========= ========== ===== ========== ====== =======
 Algorithm BeatlesTUT SPAM  Isophonics SALAMI Seconds
 ========= ========== ===== ========== ====== =======
-cbm       0.581      0.477 0.586      0.501  0.07
-cnn       0.715      0.580 0.720      0.628  1.17
-sf        0.683      0.466 0.655      0.541  0.98
-foote     0.584      0.480 0.600      0.519  0.05
-scluster  0.612      0.461 0.619      0.513  0.17
-cnmf      0.547      0.414 0.545      0.459  0.26
-cc        0.565      0.433 0.563      0.488  0.08
-siplca    0.515      0.423 0.522      0.456  0.62
-vmo       0.491      0.387 0.492      0.412  0.17
+cbm       0.572      0.467 0.578      0.498  0.08
+cnn       0.725      0.587 0.720      0.635  0.93
+sf        0.687      0.476 0.658      0.546  1.16
+foote     0.586      0.484 0.597      0.524  0.06
+scluster  0.600      0.454 0.607      0.518  0.20
+cnmf      0.525      0.414 0.532      0.465  0.29
+cc        0.567      0.436 0.571      0.494  0.09
+siplca    0.535      0.436 0.534      0.464  0.61
+vmo       0.476      0.390 0.483      0.416  0.19
 ========= ========== ===== ========== ====== =======
 
 Boundaries, F@0.5:
@@ -132,15 +133,15 @@ Boundaries, F@0.5:
 ========= ========== ===== ========== ======
 Algorithm BeatlesTUT SPAM  Isophonics SALAMI
 ========= ========== ===== ========== ======
-cbm       0.386      0.271 0.441      0.343
-cnn       0.548      0.421 0.601      0.507
-sf        0.389      0.251 0.397      0.325
-foote     0.379      0.278 0.409      0.347
-scluster  0.390      0.258 0.426      0.344
-cnmf      0.318      0.232 0.334      0.279
-cc        0.316      0.221 0.330      0.284
-siplca    0.280      0.231 0.320      0.273
-vmo       0.244      0.190 0.270      0.230
+cbm       0.381      0.271 0.432      0.344
+cnn       0.555      0.425 0.601      0.513
+sf        0.398      0.264 0.399      0.329
+foote     0.374      0.289 0.403      0.351
+scluster  0.378      0.257 0.413      0.347
+cnmf      0.308      0.234 0.339      0.285
+cc        0.312      0.233 0.336      0.287
+siplca    0.302      0.238 0.333      0.279
+vmo       0.239      0.194 0.267      0.231
 ========= ========== ===== ========== ======
 
 Labels, Sf, and seconds per track:
@@ -148,12 +149,12 @@ Labels, Sf, and seconds per track:
 ========= ========== ===== ========== ====== =======
 Algorithm BeatlesTUT SPAM  Isophonics SALAMI Seconds
 ========= ========== ===== ========== ====== =======
-fmc2d     0.828      0.806 0.843      0.734  0.08
-scluster  0.807      0.772 0.799      0.733  0.19
-cnmf      0.794      0.724 0.785      0.693  0.16
-cc        0.817      0.767 0.823      0.716  0.09
-siplca    0.814      0.766 0.827      0.726  0.64
-vmo       0.792      0.850 0.830      0.749  0.17
+fmc2d     0.826      0.801 0.849      0.734  0.09
+scluster  0.800      0.763 0.785      0.731  0.20
+cnmf      0.785      0.685 0.779      0.688  0.18
+cc        0.816      0.754 0.813      0.711  0.10
+siplca    0.815      0.785 0.830      0.726  0.62
+vmo       0.790      0.855 0.829      0.751  0.20
 ========= ========== ===== ========== ====== =======
 
 Labels, PWF:
@@ -161,12 +162,12 @@ Labels, PWF:
 ========= ========== ===== ========== ======
 Algorithm BeatlesTUT SPAM  Isophonics SALAMI
 ========= ========== ===== ========== ======
-fmc2d     0.722      0.682 0.735      0.647
-scluster  0.759      0.643 0.724      0.674
-cnmf      0.739      0.606 0.704      0.644
-cc        0.745      0.645 0.734      0.650
-siplca    0.712      0.632 0.716      0.643
-vmo       0.620      0.718 0.670      0.628
+fmc2d     0.722      0.675 0.749      0.646
+scluster  0.747      0.643 0.707      0.667
+cnmf      0.724      0.549 0.695      0.637
+cc        0.742      0.636 0.718      0.646
+siplca    0.712      0.648 0.719      0.640
+vmo       0.618      0.725 0.668      0.629
 ========= ========== ===== ========== ======
 
 .. _benchmark_embeddings:
@@ -178,25 +179,26 @@ The same results with the :ref:`structural embeddings <embeddings>` (``feature="
 ``olda``, ``scluster``, and ``cnn`` don't use the selected features.
 
 Compared with ``pcp``, ``cbm``, ``foote``, and ``cnmf`` find better boundaries in all the datasets, both at 3 and at 0.5 seconds, and ``siplca`` at 3 seconds.
-``foote`` is the most accurate algorithm at 3 seconds in SPAM, Isophonics, and SALAMI, after ``cnn``, which was trained with annotations.
-On the other hand, the boundaries of ``sf`` are worse with them, and so are the labels of ``fmc2d``, ``cc``, and ``vmo``.
+With them, ``foote`` is the most accurate algorithm at 3 seconds in SPAM and SALAMI, after ``cnn``, which was trained with annotations, and about as accurate as ``sf`` with ``pcp`` in Isophonics.
+The labels of ``cnmf`` are also better in all the datasets.
+On the other hand, the boundaries of ``sf`` are worse, and so are the labels of ``fmc2d`` and ``vmo``, and the ones of ``cc`` in all the datasets but SPAM, where they're the same.
 
 The network was trained without any annotations.
 Eight of these tracks (3 in SPAM, 3 in Isophonics, and 2 in SALAMI) are also in the Harmonix set, which it was trained with.
-Without them, the differences with ``pcp`` of ``cbm``, ``foote``, and ``sf`` are the same, within 0.003.
+Without them, the differences with ``pcp`` of ``cbm``, ``foote``, and ``sf`` are the same, within 0.005.
 
 Boundaries, F@3:
 
 ========= ========== ===== ========== ======
 Algorithm BeatlesTUT SPAM  Isophonics SALAMI
 ========= ========== ===== ========== ======
-sf        0.608      0.419 0.591      0.505
-foote     0.642      0.510 0.650      0.580
-cnmf      0.614      0.494 0.618      0.538
-cc        0.592      0.431 0.592      0.512
-siplca    0.566      0.457 0.571      0.523
-vmo       0.461      0.354 0.451      0.396
-cbm       0.635      0.504 0.645      0.557
+sf        0.615      0.423 0.591      0.510
+foote     0.650      0.516 0.650      0.587
+cnmf      0.622      0.502 0.620      0.544
+cc        0.590      0.432 0.582      0.521
+siplca    0.572      0.462 0.571      0.528
+vmo       0.467      0.359 0.451      0.401
+cbm       0.643      0.511 0.645      0.563
 ========= ========== ===== ========== ======
 
 Boundaries, F@0.5:
@@ -204,13 +206,13 @@ Boundaries, F@0.5:
 ========= ========== ===== ========== ======
 Algorithm BeatlesTUT SPAM  Isophonics SALAMI
 ========= ========== ===== ========== ======
-sf        0.310      0.186 0.305      0.254
-foote     0.359      0.249 0.358      0.315
-cnmf      0.345      0.257 0.344      0.311
-cc        0.285      0.237 0.292      0.271
-siplca    0.313      0.253 0.306      0.291
-vmo       0.254      0.211 0.260      0.240
-cbm       0.419      0.303 0.449      0.364
+sf        0.313      0.189 0.304      0.257
+foote     0.364      0.249 0.359      0.318
+cnmf      0.351      0.262 0.345      0.314
+cc        0.290      0.218 0.299      0.276
+siplca    0.319      0.255 0.307      0.294
+vmo       0.258      0.214 0.260      0.243
+cbm       0.424      0.307 0.449      0.368
 ========= ========== ===== ========== ======
 
 Labels, Sf:
@@ -218,10 +220,10 @@ Labels, Sf:
 ========= ========== ===== ========== ======
 Algorithm BeatlesTUT SPAM  Isophonics SALAMI
 ========= ========== ===== ========== ======
-fmc2d     0.846      0.794 0.874      0.750
-cnmf      0.812      0.735 0.802      0.732
-cc        0.808      0.755 0.800      0.732
-siplca    0.820      0.801 0.834      0.761
+fmc2d     0.846      0.795 0.873      0.751
+cnmf      0.812      0.738 0.802      0.733
+cc        0.804      0.763 0.799      0.735
+siplca    0.818      0.800 0.833      0.761
 vmo       0.778      0.837 0.814      0.740
 ========= ========== ===== ========== ======
 
@@ -230,10 +232,10 @@ Labels, PWF:
 ========= ========== ===== ========== ======
 Algorithm BeatlesTUT SPAM  Isophonics SALAMI
 ========= ========== ===== ========== ======
-fmc2d     0.750      0.660 0.787      0.655
-cnmf      0.751      0.622 0.717      0.665
-cc        0.722      0.633 0.693      0.648
-siplca    0.727      0.675 0.731      0.671
+fmc2d     0.750      0.663 0.785      0.656
+cnmf      0.752      0.625 0.718      0.665
+cc        0.714      0.632 0.688      0.651
+siplca    0.726      0.673 0.730      0.671
 vmo       0.587      0.722 0.634      0.587
 ========= ========== ===== ========== ======
 
@@ -241,21 +243,21 @@ Speed
 -----
 
 The seconds in the tables are the mean time per track to run each algorithm on an Apple M3 Max, with a single thread per track (and 8 tracks in parallel).
-They're approximate, since they depend on the machine and on its load.
-They don't include the features.
+They're approximate, since they depend on the machine and on its load, and they were measured on one of every 6 tracks.
+They include reading the features from the ``cache_dir``, but not computing them.
 The ones of ``cnn`` include loading the audio and analyzing it, since it doesn't use the features to find the boundaries, and are the ones of the average of the five networks (on SPAM).
-Computing them takes 10 to 25 seconds per track, depending on its duration (also with a single thread), much more than any of the algorithms.
+Computing the features takes 10 to 25 seconds per track, depending on its duration (also with a single thread), much more than any of the algorithms.
 To run several algorithms on the same tracks, use a ``cache_dir``, so that the features are only computed once (see :ref:`features`).
 
 Which algorithm to use
 ----------------------
 
-For boundaries, ``cnn`` is the most accurate in all the datasets, especially at 0.5 seconds, and even more precise with the barwise features.
+For boundaries, ``cnn`` is the most accurate in all the datasets, especially at 0.5 seconds, and even more precise with the barwise features in most of them.
 
-Among the rest, which don't use neural networks, ``sf`` is the most accurate at 3 seconds on BeatlesTUT and Isophonics, and ``olda`` on SPAM and SALAMI.
+Among the rest, with the ``pcp`` features, ``sf`` is the most accurate at 3 seconds on all the datasets but SPAM, where ``olda`` is.
 ``olda`` is also the most accurate at 0.5 seconds, except on Isophonics, where ``cbm`` is.
-With the barwise features, ``sf`` and ``foote`` are more precise at 0.5 seconds, and at least as accurate at 3 seconds in most of the datasets.
-``foote`` is about 6 times faster than both, and close to them on SALAMI.
+With the barwise features, ``sf`` and ``foote`` are more precise at 0.5 seconds, and about as accurate or better at 3 seconds.
+``foote`` is about 20 times faster than both, and close to them on SALAMI.
 
 For labels, ``fmc2d`` is the most accurate on all the datasets but SPAM (where ``vmo`` is), and also the fastest.
 
