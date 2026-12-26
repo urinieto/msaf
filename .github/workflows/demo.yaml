@@ -1,0 +1,36 @@
+name: Demo container
+
+on:
+  pull_request:
+    paths:
+      - "demo/**"
+      - "msaf/ui/**"
+      - ".github/workflows/demo.yaml"
+  workflow_dispatch:
+
+jobs:
+  demo:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build it with the code of this commit
+        run: >
+          docker build demo --tag msaf-demo --build-arg
+          MSAF=https://github.com/$GITHUB_REPOSITORY/archive/$GITHUB_SHA.tar.gz
+
+      - name: Run it with the limits of the server
+        run: |
+          docker images msaf-demo
+          docker run --detach --name demo --memory 4g --memory-swap 4g --cpus 2 \
+            --env PORT=8080 --publish 8080:8080 msaf-demo
+
+      - name: Use it
+        run: python demo/check.py http://localhost:8080 --long
+
+      - name: Show the log and the memory
+        if: always()
+        run: |
+          docker stats --no-stream demo
+          docker inspect demo --format 'Out of memory: {{.State.OOMKilled}}'
+          docker logs demo

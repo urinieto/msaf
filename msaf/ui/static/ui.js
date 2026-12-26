@@ -63,7 +63,7 @@ function fillSelect(select, options, value) {
 async function start() {
   info = await getJson("api/info");
   $("version").textContent = `v${info.version}`;
-  if (info.limits) showNotice(info.limits);
+  if (info.limits) showNotice(info.limits, info.about);
   const plain = (names) => names.map((name) => [name, name]);
   fillSelect($("boundaries"), plain(info.boundaries), info.default_boundaries);
   fillSelect($("labels"), [["", "None"], ...plain(info.labels)], "fmc2d");
@@ -79,11 +79,12 @@ async function start() {
 }
 
 /* What the visitors of a public server need to know */
-function showNotice({ megabytes, minutes, idle }) {
+function showNotice({ megabytes, minutes, idle }, about) {
   const link = element("a", { href: "https://github.com/urinieto/msaf", textContent: "install MSAF" });
   $("notice").replaceChildren(
     `Your songs are sent to this server, only you can open them, and they're deleted after ${idle} minutes without using the page. `
     + `They can have up to ${minutes} minutes and ${megabytes} MB. Only add music that you have the right to use. To keep your songs on your computer, `, link, ".");
+  if (about) $("notice").append(" ", element("a", { href: about, textContent: "About this page and its songs" }), ".");
   $("notice").hidden = false;
   $("private").hidden = true;
 }

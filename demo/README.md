@@ -1,0 +1,41 @@
+# Demo of MSAF
+
+This folder has a container with the page of MSAF (`msaf ui --public`) and some example songs, to host it on [Google Cloud Run](https://cloud.google.com/run).
+
+## Your songs
+
+The songs that you add are sent to the server only to analyze them. Nobody else can open them, and they're deleted when the page hasn't been used for 30 minutes, or before that if the server restarts. To keep them on your computer, install MSAF (`pip install msaf`) and run `msaf ui`.
+
+## Credits of the example songs
+
+They come from the [example songs of librosa](https://librosa.org/doc/latest/recordings.html), without any changes:
+
+* [Let's Go Fishin'](https://freemusicarchive.org/music/Karissa_Hobbs/Age_of_Flowers/09_Lets_Go_Fishin/), by Karissa Hobbs ([CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/))
+* [Dance of the Sugar Plum Fairy](https://freemusicarchive.org/music/Kevin_MacLeod/Classical_Sampler/Dance_of_the_Sugar_Plum_Fairy), by P. I. Tchaikovsky, arranged by Kevin MacLeod ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/))
+* [Vibe Ace](https://freemusicarchive.org/music/Kevin_MacLeod/Jazz_Sampler/Vibe_Ace), by Kevin MacLeod ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/))
+
+The first one can't be used commercially: replace it in `prepare.py` if you need to.
+
+## Hosting it
+
+You need a Google Cloud project with billing, and the [`gcloud` command](https://cloud.google.com/sdk/docs/install). Google builds the container, so you don't need Docker. From the root of the repository:
+
+```bash
+gcloud auth login
+gcloud config set project MY_PROJECT
+gcloud services enable run.googleapis.com cloudbuild.googleapis.com artifactregistry.googleapis.com
+gcloud run deploy msaf --source demo --region us-central1 --allow-unauthenticated \
+    --cpu 2 --memory 4Gi --max-instances 1 --timeout 600
+```
+
+It prints the address of the page. To check that it works:
+
+```bash
+python demo/check.py https://THE_ADDRESS --long
+```
+
+Run the last `gcloud` command again to update it. By default, it installs the code of the `main` branch: see `MSAF` in the `Dockerfile`.
+
+* **`--max-instances 1` is needed**: the songs of the visitors are in the memory of the server, so there can only be one. It also limits the cost.
+* **Cost**: with these options, the [free tier](https://cloud.google.com/run/pricing) of each month covers about 25 hours answering requests. Nothing is charged for it while nobody uses the page. The first visit after a while takes longer, since the server has to start.
+* **Limit the cost**: create a budget of the project with a [spend cap](https://docs.cloud.google.com/billing/docs/how-to/budgets-spend-caps) for Cloud Run, which stops the page when it's reached.
