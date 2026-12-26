@@ -22,14 +22,14 @@ AddConfigVar(
     "default_bound_id",
     "Default boundary detection algorithm",
     EnumStr(
-        "sf",
+        "cnn",
         "cbm",
         "cc",
         "cnmf",
-        "cnn",
         "foote",
         "olda",
         "scluster",
+        "sf",
         "siplca",
         "vmo",
         "gt",
@@ -39,6 +39,11 @@ AddConfigVar(
     "default_label_id",
     "Default label detection algorithm",
     EnumStr(None, "cc", "cnmf", "fmc2d", "scluster", "siplca", "vmo"),
+)
+AddConfigVar(
+    "default_feature",
+    "Default features, which the algorithms with their own ones ignore",
+    StrParam("structembs"),
 )
 
 # Global analysis parameters

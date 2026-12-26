@@ -388,7 +388,7 @@ def process_track(file_struct, boundaries_id, labels_id, config, annotator_id=0)
 def process(
     in_path,
     annot_beats=False,
-    feature="pcp",
+    feature=msaf.config.default_feature,
     framesync=False,
     boundaries_id=msaf.config.default_bound_id,
     labels_id=msaf.config.default_label_id,
@@ -419,7 +419,8 @@ def process(
     annot_beats: bool
         Whether to use annotated beats or not.
     feature: str
-        String representing the feature to be used (e.g. pcp, mfcc, tonnetz)
+        String representing the feature to be used (e.g. structembs, pcp,
+        mfcc)
     framesync: str
         Whether to use framesync features or not (default: False -> beatsync)
     boundaries_id: str

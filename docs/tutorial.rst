@@ -62,8 +62,10 @@ The MSAF `datasets <https://github.com/urinieto/msaf-data>`_ contain the Sargon 
     audio_file = "../datasets/Sargon/audio/01-Sargon-Mindless.mp3"
 
 We then use the main MSAF function ``process`` to segment the given ``audio_file``.
-This function will first compute the default features for the song, and after that use the default boundary and label algorithms
-to segment the audio (the defaults can be easily changed, see :doc:`config`).
+This function will first compute the default features for the song (``structembs``), and after that use the default boundary algorithm (``cnn``)
+to segment the audio. By default, the segments don't have labels: use ``labels_id`` to choose a label algorithm.
+The defaults can be easily changed, see :doc:`config`.
+The first time, it downloads the weights of the networks of both (about 30 MB).
 It returns the boundary times (in seconds), and a set of labels::
 
     boundaries, labels = msaf.process(audio_file)

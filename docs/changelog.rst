@@ -3,6 +3,8 @@ Changes
 v1.0.0 (unreleased)
 -------------------
 
+**Before upgrading:** the default boundary algorithm is now `cnn` instead of `sf`, and the default features are `structembs` instead of `pcp`, also in `msaf.eval.process`. To get the previous ones, use `msaf.process(..., boundaries_id="sf", feature="pcp")`, or set `default_bound_id = sf` and `default_feature = pcp` in the config. The new ones download their weights (about 30 MB) the first time.
+
 * New `cnn` boundary algorithm: convolutional neural networks based on the ones of Ullrich et al. (2014) and Grill & Schlüter (2015). It's the most accurate one in all the datasets of the :doc:`benchmark`, especially at 0.5 seconds. Its weights (16 MB) are downloaded the first time that it's used
 * New `structembs` features, the embeddings of a neural network trained without annotations, based on McCallum (2019) (see :ref:`embeddings`). In the :doc:`benchmark`, `cbm`, `foote`, `cnmf`, and `siplca` find better boundaries with them than with `pcp`. Its weights (15 MB) are downloaded the first time that it's used
 * New interface for the algorithms: they're classes that inherit from `SegmenterInterface` and the mixins `BoundaryMixin`, `LabelMixin`, and `HierarchicalMixin`, with their identifier and parameters. They're available as soon as they're defined, also with multiple processes (#45). To update an algorithm of your own, see :ref:`allalgorithms`: `algo_id`, `is_boundary_type`, and `is_label_type` are no longer read from its module
@@ -10,6 +12,7 @@ v1.0.0 (unreleased)
 * `msaf ui --public` hosts the visualizer for other people, with private songs and limits
 * `levy` is an alias of `cc`
 * `cc`, `siplca`, and `vmo` can be the default algorithms in the config
+* `default_feature` option in the config
 * `hier=True` with an algorithm that doesn't support it raises an error that says so
 * `cnmf` gives the same results with the same NumPy random seed, like the other algorithms (`msaf.process` sets it when processing a single file)
 * Fixed a crash when processing several tracks in parallel right after installing MSAF, if the features of the first one were already saved

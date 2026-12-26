@@ -82,6 +82,8 @@ def test_info(client):
     assert info["version"] == msaf.__version__
     assert "foote" in info["boundaries"] and "fmc2d" in info["labels"]
     assert "pcp" in info["features"]
+    assert info["default_boundaries"] == "cnn"
+    assert info["default_feature"] == "structembs"
     assert "Mindless_cut" in info["songs"]
 
 
@@ -114,11 +116,12 @@ def test_segment(client):
     status, result = client.segment(song)
     assert status == 200
     assert not os.path.exists(est_file)
-    times, labels = msaf.process(SONG, boundaries_id="foote", labels_id="fmc2d")
+    params = dict(boundaries_id="foote", labels_id="fmc2d", feature="pcp")
+    times, labels = msaf.process(SONG, **params)
     np.testing.assert_allclose([x["start"] for x in result["segments"]], times[:-1])
     assert [x["label"] for x in result["segments"]] == [label_name(x) for x in labels]
     scores = result["scores"][0]
-    expected = msaf.eval.process(SONG, boundaries_id="foote", labels_id="fmc2d")
+    expected = msaf.eval.process(SONG, **params)
     for metric in ("HitRate_3F", "HitRate_0.5F", "PWF", "Sf"):
         assert scores[metric] == pytest.approx(expected[metric].iloc[0])
 
