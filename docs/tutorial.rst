@@ -1,12 +1,12 @@
 Tutorial
 ========
 
-This section covers the fundamentals of _msaf_, including a package overview, basic and advanced usage, and dataset exploration. We will assume basic familiarity with Python.
+This section covers the fundamentals of MSAF, including a package overview, basic and advanced usage, and dataset exploration. We will assume basic familiarity with Python.
 
 Overview
 --------
 
-MSAF is divided into the four different moving blocks that compose the music structural segmentation ecosystem:
+MSAF is divided into the four different blocks that compose the music structural segmentation ecosystem:
 
 	- :ref:`Features <features>`:
 		Set of audio feature extraction utilities that serve
@@ -14,7 +14,7 @@ MSAF is divided into the four different moving blocks that compose the music str
 	- :ref:`Algorithms <allalgorithms>`:
 		Implementations of multiple boundary and label algorithms.
 	- :ref:`Evaluations <eval>`:
-		Common evaluation metrics available from _mir\_eval_ and gathered
+		Common evaluation metrics available from ``mir_eval`` and gathered
 		in this module of MSAF.
 	- :ref:`Datasets <datasets>`:
 		A series of human-annotated datasets to benchmark algorithms.
@@ -32,7 +32,6 @@ Let's begin with a simple example program:
     :linenos:
 
     # Simple MSAF example
-    from __future__ import print_function
     import msaf
 
     # 1. Select audio file
@@ -141,7 +140,20 @@ If ``"gt"`` is passed as the ``boundaries_id``, the annotated boundaries will be
 The returned boundaries are exactly the annotated ones, even though the label algorithm segments the features between these boundaries aligned to the closest following frame (e.g., beat).
 If ``None`` is passed as the ``labels_id``, no label algorithm is used (only silence and `-1` labels are returned).
 
-For more information about the available algorithms, please refer to the :doc:`algorithms` page.
+For more information about the available algorithms, please refer to the :doc:`algorithms` page, and to the :doc:`benchmark` to see how accurate and fast they are.
+
+Listening to the Results
+------------------------
+
+To see the structure of a song, listen to its segments, and compare algorithms and features, open the visualizer from a terminal::
+
+    msaf ui my_song.mp3
+
+It opens a page in your browser: see :doc:`ui`.
+
+To save the song with a click on each boundary instead, use ``sonify_bounds``::
+
+    boundaries, labels = msaf.process(audio_file, sonify_bounds=True, out_bounds="my_boundaries.wav")
 
 Experimenting With Datasets
 ---------------------------
@@ -154,7 +166,6 @@ Following the :ref:`quickstart_example` example, we will now run MSAF on the ent
     :linenos:
 
     # MSAF on collection mode
-    from __future__ import print_function
     import msaf
 
     # 1. Select dataset
@@ -190,7 +201,7 @@ For more information about the available datasets and their default structure, p
 More Examples
 -------------
 
-In the `examples <https://github.com/urinieto/msaf/tree/master/examples>`_ folder, more examples of using MSAF can be found.
+In the `examples <https://github.com/urinieto/msaf/tree/main/examples>`_ folder, more examples of using MSAF can be found.
 
 Included in that folder you can find a `Jupyter Notebook <https://github.com/urinieto/msaf/blob/main/examples/Run%20MSAF.ipynb>`_ with further interactive MSAF usage.
 

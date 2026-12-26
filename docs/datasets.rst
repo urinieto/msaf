@@ -3,12 +3,12 @@
 Datasets
 ========
 
-Multiple human annotated datasets are contain within MSAF to facilitate the assessment of structural segmentation algorithms.
+Multiple human annotated datasets are available for MSAF to facilitate the assessment of structural segmentation algorithms.
 Due to the heavy file sizes, the ``datasets`` can be found in the following separate repo: `<https://github.com/urinieto/msaf-data>`_
 
-Alternative, you can get this repo by getting all the submodules of the main MSAF repo, like this::
+Alternatively, you can get them with all the submodules of the main MSAF repo, like this::
 
-    git clone --recursive git://github.com/urinieto/msaf.git
+    git clone --recursive https://github.com/urinieto/msaf.git
 
 Below we describe the format of the datasets and enumerate all the available ones.
 Note that due to copyright reasons no audio is provided for most datasets.
@@ -45,15 +45,15 @@ The Beatles dataset is also included here, but the annotations slightly differ.
 
 SALAMI Dataset
 --------------
-The Structural Analysis of Large Amounts of Music Information dataset (see `official website <http://ddmal.music.mcgill.ca/research/salami/annotations>`_).
-The structure of 1164 tracks has been annotated, most of the times by two different music experts.
+The Structural Analysis of Large Amounts of Music Information dataset (see `official website <https://github.com/DDMAL/salami-data-public>`_).
+The structure of 1164 tracks has been annotated, most of the time by two different music experts.
 
 
 SPAM Dataset
 ------------
 Structural Poly Annotations of Music, which contains 5 different structural annotations for each of the 50 tracks.
 Pre-computed features are also available.
-Please read more [here](https://github.com/urinieto/msaf-data/tree/master/SPAM).
+Read more about it `here <https://github.com/urinieto/msaf-data/tree/master/SPAM>`__.
 
 Sargon Dataset
 --------------
