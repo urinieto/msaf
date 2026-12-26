@@ -225,3 +225,12 @@ def test_download_weights(server, tmp_path, monkeypatch):
     with pytest.raises(ValueError, match="hash"):
         utils.download_weights(f"{address}/other.npz", sha256)
     assert not (tmp_path / "saved" / "other.npz").exists()
+
+
+def test_join_intervals():
+    inters = np.array([[0, 10.00001], [10, 19.99999], [20, 30], [30.02, 40]])
+    joined = utils.join_intervals(inters)
+    # Only the rounding errors change
+    npt.assert_array_equal(joined, [[0, 10], [10, 20], [20, 30], [30.02, 40]])
+    assert inters[0, 1] == 10.00001
+    npt.assert_array_equal(utils.join_intervals([[0, 10]]), [[0, 10]])

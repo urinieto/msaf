@@ -13,6 +13,7 @@ v1.0.0 (unreleased)
 * `hier=True` with an algorithm that doesn't support it raises an error that says so
 * `cnmf` gives the same results with the same NumPy random seed, like the other algorithms (`msaf.process` sets it when processing a single file)
 * Fixed a crash when processing several tracks in parallel right after installing MSAF, if the features of the first one were already saved
+* Fixed the evaluation of the boundaries: the rounding errors of the JAMS files duplicated some of the annotated ones, so the hit rates of all the algorithms were slightly low (F-measure at 3 seconds: about 0.01 in BeatlesTUT, 0.005 or less in SPAM and SALAMI)
 * Fixed a crash in the beat tracking of clips of about one second or less
 * NumPy 1.24 or later is needed: the matrix products of NumPy 1.23 are wrong on some recent Intel processors (Xeon 6), and so were the results of the algorithms
 * Fixed `plotting.plot_boundaries` and `plotting.plot_labels`, which failed with most of the algorithms, without `algo_ids`, and when all the segments had the same label

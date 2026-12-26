@@ -230,3 +230,13 @@ def test_process():
         "fixtures/Sargon_test/", config=config, save=True, out_file=out_file
     )
     os.remove(out_file)
+
+
+def test_rounding_errors():
+    """The rounding errors of the JAMS files don't duplicate the boundaries."""
+    exact = np.array([[0.0, 10.0], [10.0, 20.0], [20.0, 30.0]])
+    rounded = np.array([[0.0, 9.99999], [10.0, 20.00001], [20.0, 30.0]])
+    for ann_inter, est_inter in ((rounded, exact), (exact, rounded)):
+        res = E.compute_results(ann_inter, est_inter, "aba", "aba", 251, "a.jams")
+        for metric in ("3P", "3R", "3F", "0.5F", "t3F"):
+            npt.assert_almost_equal(res["HitRate_" + metric], 1)

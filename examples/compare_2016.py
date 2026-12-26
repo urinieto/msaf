@@ -26,6 +26,8 @@ Some differences are expected: the 2016 experiments used the ``hpcp`` feature,
 which isn't in MSAF anymore, scluster has been a different implementation since
 2017, and cc and siplca have been reimplemented since. cc, siplca and cnmf
 aren't deterministic either, so they vary by about +-.015 between runs.
+The lower results of sf come from the beats and the chroma features of 2015: see
+"Differences with the 2016 paper" in the benchmark page of the documentation.
 """
 import argparse
 import glob

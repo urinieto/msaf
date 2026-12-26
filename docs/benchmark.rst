@@ -275,3 +275,29 @@ With ``--barwise``, all the algorithms use the barwise features (``olda`` must b
 cnmf, cc and siplca aren't deterministic: the script uses the same random seed for every track, but their results vary by about ±0.015 with other seeds.
 
 To compare the results with the ones of the `ISMIR 2016 paper <https://ccrma.stanford.edu/~urinieto/MARL/publications/ISMIR2016-NietoBello.pdf>`_, use `examples/compare_2016.py <https://github.com/urinieto/msaf/blob/main/examples/compare_2016.py>`_.
+
+.. _benchmark-2016:
+
+Differences with the 2016 paper
+-------------------------------
+
+``sf`` is the algorithm with the largest drop since the paper.
+To find out why, we ran the software of the paper again (MSAF of April 2015, with librosa 0.4.0rc1) on the same audio.
+This is the F-measure at 3 seconds of ``sf``, on the tracks that both have (every 2nd track of Isophonics, and every 6th of SALAMI):
+
+=========== ====== ===== ============= =====
+Dataset     Tracks Paper 2015 software Now
+=========== ====== ===== ============= =====
+BeatlesTUT  161    0.701 0.705         0.688
+Isophonics  136    0.681 0.671         0.663
+SALAMI      136    0.563 0.565         0.527
+=========== ====== ===== ============= =====
+
+The old software still obtains the results of the paper, so the audio and the annotations aren't the cause.
+Combining the old and new parts on BeatlesTUT and SALAMI shows that the difference is in the input of the algorithm:
+
+* **Beats**: with the current beats, the ``sf`` of 2015 loses about 0.02 on BeatlesTUT and 0.05 on SALAMI. The default parameters of the beat tracker of librosa changed in March 2015, after the version used in the paper, and it found more beats (about 10% more on SALAMI).
+* **Chroma**: the current ``pcp`` features lose about 0.02 more than the ones of 2015, close to the margin of error (±0.013).
+* **Algorithm**: with the same features, the current ``sf`` is about 0.02 better than the one of 2015, which compensates for part of the loss.
+
+Using the beat tracking parameters of 2015 doesn't improve the current ``sf`` on BeatlesTUT, since it analyzes the features at a fixed rate and only uses the beats to place the boundaries.
