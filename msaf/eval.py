@@ -95,6 +95,8 @@ def compute_results(
             Su: Undersegmentation normalized entropy score
     """
     res = {}
+    ann_inter = utils.join_intervals(ann_inter)
+    est_inter = utils.join_intervals(est_inter)
 
     # --Boundaries-- #
     # Hit Rate standard

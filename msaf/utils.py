@@ -131,6 +131,31 @@ def intervals_to_times(inters):
     return np.concatenate((inters.flatten()[::2], [inters[-1, -1]]), axis=0)
 
 
+def join_intervals(inters, tol=1e-3):
+    """Makes each interval end exactly where the next one starts, if they're
+    closer than `tol` seconds.
+
+    JAMS files have the start and the duration of each segment, so their ends
+    have rounding errors. Without this, `mir_eval` finds two boundaries there.
+
+    Parameters
+    ----------
+    inters: np.array(N, 2)
+        A set of intervals.
+    tol: float
+        Maximum distance, in seconds. Larger gaps don't change.
+
+    Returns
+    -------
+    inters: np.array(N, 2)
+        A new set of intervals.
+    """
+    inters = np.array(inters, dtype=float)
+    close = np.abs(inters[1:, 0] - inters[:-1, 1]) < tol
+    inters[:-1, 1][close] = inters[1:, 0][close]
+    return inters
+
+
 def get_num_frames(dur, anal):
     """Given the duration of a track and a dictionary containing analysis info,
     return the number of frames."""
