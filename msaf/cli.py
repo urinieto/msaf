@@ -33,12 +33,25 @@ def main(args=None):
         help="Accept connections from other computers, to host the page: each "
         "visitor only sees their own songs and the ones of the command",
     )
+    ui.add_argument(
+        "--about",
+        metavar="URL",
+        help="With --public, page with more information (e.g., the credits of the "
+        "songs), which is linked from the top",
+    )
     args = parser.parse_args(args)
 
     from msaf.ui import run
 
     try:
-        run(args.paths, args.port, not args.no_browser, args.cache_dir, args.public)
+        run(
+            args.paths,
+            args.port,
+            not args.no_browser,
+            args.cache_dir,
+            args.public,
+            args.about,
+        )
     except OSError as error:  # E.g., a missing file, or a port in use
         parser.exit(1, f"msaf ui: {error}\n")
 

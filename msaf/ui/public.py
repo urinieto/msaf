@@ -46,6 +46,12 @@ class VisitorSession(Session):
         self.requests = 0  # Being answered now
         self.waiting = 0  # Of those, the ones that compute something
         self.uploads = 0
+        self.n_shared = len(self.songs)
+
+    def close(self):
+        super().close()
+        for song in self.songs[self.n_shared :]:
+            song.file_struct.clear_memory()
 
 
 class Visitors:
@@ -56,6 +62,7 @@ class Visitors:
         self.sessions = {}
         self.waiting = 0
         self.turn = threading.Lock()  # One computation at a time
+        self.last_song = None  # The only one that visitors added with its audio
         self._lock = threading.Lock()
 
     def enter(self, token, create=False):
@@ -117,8 +124,8 @@ class Visitors:
             session.uploads -= 1
 
     @contextmanager
-    def take_turn(self, session):
-        """Waits until nothing else is being computed."""
+    def take_turn(self, session, song):
+        """Waits until nothing else is being computed with any song."""
         busy = RequestError(
             HTTPStatus.SERVICE_UNAVAILABLE,
             "MSAF is busy with other songs. Try again in a minute",
@@ -132,6 +139,7 @@ class Visitors:
             if not self.turn.acquire(timeout=WAIT_SECONDS):
                 raise busy
             try:
+                self._forget_last_song(session, song)
                 yield
             finally:
                 self.turn.release()
@@ -140,6 +148,14 @@ class Visitors:
                 self.waiting -= 1
                 session.waiting -= 1
 
+    def _forget_last_song(self, session, song):
+        """The audio of all the songs wouldn't fit in memory."""
+        if song in session.songs[: session.n_shared] or song is self.last_song:
+            return
+        if self.last_song is not None:
+            self.last_song.file_struct.clear_audio()
+        self.last_song = song
+
 
 class PublicHandler(Handler):
     """Answers the requests of the pages of all the visitors."""
@@ -147,6 +163,7 @@ class PublicHandler(Handler):
     timeout = 60  # Seconds without receiving or sending anything
     max_upload = MAX_MEGABYTES * 10**6
     _new_token = None
+    _song = None  # The one of the request
     _accepted = False  # Whether the song that was received is fine
 
     def _answer(self, method):
@@ -199,12 +216,16 @@ class PublicHandler(Handler):
             return "The bars aren't available here. Choose one frame per beat"
         return "MSAF couldn't do it. Try with other options, or with another song"
 
+    def _get_song(self, match):
+        self._song = super()._get_song(match)
+        return self._song
+
     def _take_turn(self):
-        return self.server.visitors.take_turn(self.session)
+        return self.server.visitors.take_turn(self.session, self._song)
 
     def _get_info(self):
         limits = dict(megabytes=MAX_MEGABYTES, minutes=MAX_MINUTES, idle=IDLE_MINUTES)
-        return dict(super()._get_info(), limits=limits)
+        return dict(super()._get_info(), limits=limits, about=self.server.about)
 
     def _post(self, url):
         if url.path != "/api/songs":
@@ -240,8 +261,9 @@ class PublicHandler(Handler):
 class PublicServer(Server):
     """Server for other computers, with a session for each visitor."""
 
-    def __init__(self, session, port=0, host="0.0.0.0"):
+    def __init__(self, session, port=0, host="0.0.0.0", about=None):
         super().__init__(session, port, host, PublicHandler)
+        self.about = about
         self.visitors = Visitors(session)
         self._next_clean = 0
 

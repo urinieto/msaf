@@ -227,11 +227,46 @@ def test_turns(server, monkeypatch):
         assert status == 503 and b"busy" in content
     assert visitors.waiting == session.waiting == 0
     monkeypatch.setattr(public, "MAX_WAITING_VISITOR", 1)
-    with visitors.take_turn(session):
+    song = session.songs[0]
+    with visitors.take_turn(session, song):
         with pytest.raises(RequestError):
-            with visitors.take_turn(session):
+            with visitors.take_turn(session, song):
                 pass
     assert visitor.get("/api/songs/0/analysis")[0] == 200
+
+
+def test_memory(server):
+    """Only the last song that was added keeps its audio in memory."""
+
+    def kept(session, song):
+        return {key[0] for key in session.songs[song].file_struct._memory}
+
+    visitors = [Visitor(server), Visitor(server)]
+    sessions = list(server.visitors.sessions.values())
+    for visitor in visitors:
+        assert visitor.add(make_song(4))[0] == 200
+    assert visitors[0].get("/api/songs/1/beats")[0] == 200
+    assert kept(sessions[0], 1) >= {"audio", "hpss", "beats"}
+    # The ones of the command don't count
+    assert visitors[1].get("/api/songs/0/analysis")[0] == 200
+    assert "audio" in kept(sessions[0], 1)
+    assert visitors[1].get("/api/songs/1/analysis")[0] == 200
+    assert "beats" in kept(sessions[0], 1)
+    assert not kept(sessions[0], 1) & {"audio", "hpss"}
+    assert "audio" in kept(sessions[1], 1) and "audio" in kept(sessions[1], 0)
+    # It can be used again
+    assert visitors[0].get("/api/songs/1/analysis")[0] == 200
+    sessions[0].close()
+    assert not kept(sessions[0], 1) and "audio" in kept(sessions[0], 0)
+
+
+def test_about():
+    with public.PublicServer(
+        Session(), host="127.0.0.1", about="https://a.b"
+    ) as server:
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        assert Visitor(server).info["about"] == "https://a.b"
+        server.shutdown()
 
 
 def test_command(monkeypatch, capsys):
