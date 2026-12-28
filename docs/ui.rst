@@ -15,6 +15,9 @@ You can give it multiple songs, folders, or a whole dataset, or nothing at all, 
 
 To stop it, press Ctrl+C in the terminal.
 
+There's also `an online demo <https://msaf-778830887104.us-central1.run.app>`_, to try it without installing anything.
+In this one, the songs that you add are sent to the server, and deleted after 30 minutes without using the page.
+
 Comparing Algorithms
 --------------------
 
