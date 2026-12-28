@@ -58,37 +58,32 @@ The [tutorial](https://msaf.readthedocs.io/en/latest/tutorial.html) explains how
 
 ## Benchmark ##
 
-These are the results of the algorithms with their default parameters and the `pcp` features, on four of the [MSAF datasets](https://github.com/urinieto/msaf-data). The seconds are the mean time per track to run each algorithm with a single thread, without computing the features (10 to 25 seconds per track, or only once per track with the `cache_dir` option). See the [documentation](https://msaf.readthedocs.io/en/latest/benchmark.html) for more metrics, details, and how to run the benchmark.
+These are the results of the algorithms with their default parameters and the `pcp` features, on four of the [MSAF datasets](https://github.com/urinieto/msaf-data). The seconds are the mean time per track to run each algorithm with a single thread, without computing the features (10 to 25 seconds per track, or only once per track with the `cache_dir` option). See the [documentation](https://msaf.readthedocs.io/en/latest/benchmark.html) for the tables, more features, and how to run the benchmark.
 
-Boundaries (F-measure of the hit rate at 3 seconds):
+Boundaries (F-measure of the hit rate):
 
-| Algorithm | BeatlesTUT | SPAM  | Isophonics | SALAMI | Seconds |
-|-----------|------------|-------|------------|--------|---------|
-| sf        | 0.688      | 0.472 | 0.653      | 0.547  | 1.16    |
-| foote     | 0.576      | 0.452 | 0.575      | 0.532  | 0.05    |
-| olda      | 0.615      | 0.485 | 0.613      | 0.538  | 0.93    |
-| scluster  | 0.599      | 0.468 | 0.578      | 0.509  | 0.47    |
-| cnmf      | 0.538      | 0.427 | 0.539      | 0.470  | 1.79    |
-| cc        | 0.593      | 0.466 | 0.587      | 0.525  | 0.14    |
-| siplca    | 0.558      | 0.444 | 0.551      | 0.482  | 0.46    |
-| vmo       | 0.430      | 0.386 | 0.445      | 0.404  | 0.38    |
-| cbm*      | 0.572      | 0.467 | 0.578      | 0.498  | 0.07    |
-| cnn**     | 0.722      | 0.584 | 0.718      | 0.638  | 0.99    |
+![Results of the boundary algorithms: cnn is the most accurate in the four datasets, followed by sf at 3 seconds in most of them, and by olda or cbm at 0.5 seconds](https://raw.githubusercontent.com/urinieto/msaf/main/docs/images/benchmark_boundaries.png)
 
-\* `cbm` uses a row of features for each bar by default, instead of each beat. The documentation has the results of the other algorithms [with bars](https://msaf.readthedocs.io/en/latest/benchmark.html#barwise-features), which are more precise in most of the cases. Some algorithms, like `foote` and `cbm`, are more accurate [with the `structembs` embeddings](https://msaf.readthedocs.io/en/latest/benchmark.html#embeddings).
+`cnn` is a neural network, trained with songs of all these datasets but SPAM. Each track is evaluated with a network that wasn't trained with it. `cbm` uses a row of features for each bar by default, instead of each beat. Some algorithms are more accurate [with bars](https://msaf.readthedocs.io/en/latest/benchmark.html#barwise-features) or [with the `structembs` embeddings](https://msaf.readthedocs.io/en/latest/benchmark.html#embeddings).
 
-\*\* `cnn` is a neural network, trained with songs of all these datasets but SPAM. Each track is evaluated with a network that wasn't trained with it.
+Labels of the annotated boundaries:
 
-Labels of the annotated boundaries (F-measure of the normalized conditional entropy scores):
+![Results of the label algorithms: fmc2d is the most accurate in all the datasets but SPAM, where vmo is](https://raw.githubusercontent.com/urinieto/msaf/main/docs/images/benchmark_labels.png)
 
-| Algorithm | BeatlesTUT | SPAM  | Isophonics | SALAMI | Seconds |
-|-----------|------------|-------|------------|--------|---------|
-| fmc2d     | 0.871      | 0.811 | 0.881      | 0.777  | 0.07    |
-| scluster  | 0.764      | 0.739 | 0.752      | 0.710  | 0.48    |
-| cnmf      | 0.796      | 0.725 | 0.779      | 0.719  | 0.90    |
-| cc        | 0.841      | 0.763 | 0.829      | 0.747  | 0.15    |
-| siplca    | 0.828      | 0.769 | 0.816      | 0.732  | 0.46    |
-| vmo       | 0.798      | 0.861 | 0.841      | 0.772  | 0.38    |
+### Comparison with Other Systems ###
+
+The boundaries of `cnn` next to the ones of [SCALE](https://github.com/Multimodal-Music-Research-Lab/SCALE), a recent system with a large pretrained network, and Gemini 4, a general-purpose model that can listen to audio. They're on the 200 songs of the [Harmonix set](https://github.com/urinieto/harmonixset) in [SongFormBench](https://huggingface.co/datasets/ASLP-lab/SongFormBench):
+
+| System          | F-measure at 3 s | F-measure at 0.5 s | Section names | Seconds per song |
+|-----------------|------------------|--------------------|---------------|------------------|
+| cnn (MSAF)*     | 0.745            | 0.557              | -             | 8                |
+| SCALE*          | 0.822            | **0.731**          | 82%           | not published    |
+| Gemini 4 Carbon | 0.846            | 0.483              | 83%           | 30               |
+| Gemini 4 Neon   | **0.859**        | 0.554              | **84%**       | 41               |
+
+\* Partially trained with Harmonix: SCALE with other songs of the set, and `cnn` with all of it, but each song is evaluated with a network that wasn't trained with it. Gemini may also have seen the annotations, since they're public.
+
+The results of SCALE are the ones of [its paper](https://arxiv.org/abs/2610.26253). The section names are the percentage of the time with the right one (e.g., verse or chorus), which `cnn` doesn't predict. The seconds include everything from the audio file: `cnn` runs on a laptop (Apple M3 Max), and Gemini on Google's servers. See the [details](https://msaf.readthedocs.io/en/latest/benchmark.html#benchmark-comparison).
 
 ## Demonstration Notebook ##
 
