@@ -64,16 +64,16 @@ Boundaries (F-measure of the hit rate at 3 seconds):
 
 | Algorithm | BeatlesTUT | SPAM  | Isophonics | SALAMI | Seconds |
 |-----------|------------|-------|------------|--------|---------|
-| sf        | 0.680      | 0.454 | 0.645      | 0.536  | 1.31    |
-| foote     | 0.571      | 0.443 | 0.581      | 0.528  | 0.21    |
-| olda      | 0.598      | 0.477 | 0.604      | 0.542  | 1.24    |
-| scluster  | 0.608      | 0.469 | 0.586      | 0.497  | 0.80    |
-| cnmf      | 0.544      | 0.425 | 0.535      | 0.463  | 1.64    |
-| cc        | 0.594      | 0.466 | 0.593      | 0.516  | 0.32    |
-| siplca    | 0.549      | 0.428 | 0.538      | 0.473  | 0.66    |
-| vmo       | 0.437      | 0.371 | 0.452      | 0.401  | 0.58    |
-| cbm*      | 0.581      | 0.477 | 0.586      | 0.501  | 0.07    |
-| cnn**     | 0.713      | 0.577 | 0.718      | 0.631  | 1.18    |
+| sf        | 0.688      | 0.472 | 0.653      | 0.547  | 1.16    |
+| foote     | 0.576      | 0.452 | 0.575      | 0.532  | 0.05    |
+| olda      | 0.615      | 0.485 | 0.613      | 0.538  | 0.93    |
+| scluster  | 0.599      | 0.468 | 0.578      | 0.509  | 0.47    |
+| cnmf      | 0.538      | 0.427 | 0.539      | 0.470  | 1.79    |
+| cc        | 0.593      | 0.466 | 0.587      | 0.525  | 0.14    |
+| siplca    | 0.558      | 0.444 | 0.551      | 0.482  | 0.46    |
+| vmo       | 0.430      | 0.386 | 0.445      | 0.404  | 0.38    |
+| cbm*      | 0.572      | 0.467 | 0.578      | 0.498  | 0.07    |
+| cnn**     | 0.722      | 0.584 | 0.718      | 0.638  | 0.99    |
 
 \* `cbm` uses a row of features for each bar by default, instead of each beat. The documentation has the results of the other algorithms [with bars](https://msaf.readthedocs.io/en/latest/benchmark.html#barwise-features), which are more precise in most of the cases. Some algorithms, like `foote` and `cbm`, are more accurate [with the `structembs` embeddings](https://msaf.readthedocs.io/en/latest/benchmark.html#embeddings).
 
@@ -83,12 +83,12 @@ Labels of the annotated boundaries (F-measure of the normalized conditional entr
 
 | Algorithm | BeatlesTUT | SPAM  | Isophonics | SALAMI | Seconds |
 |-----------|------------|-------|------------|--------|---------|
-| fmc2d     | 0.875      | 0.808 | 0.882      | 0.776  | 0.26    |
-| scluster  | 0.782      | 0.741 | 0.765      | 0.709  | 0.82    |
-| cnmf      | 0.801      | 0.714 | 0.788      | 0.716  | 0.90    |
-| cc        | 0.847      | 0.761 | 0.826      | 0.744  | 0.33    |
-| siplca    | 0.821      | 0.752 | 0.806      | 0.727  | 0.69    |
-| vmo       | 0.794      | 0.853 | 0.836      | 0.771  | 0.60    |
+| fmc2d     | 0.871      | 0.811 | 0.881      | 0.777  | 0.07    |
+| scluster  | 0.764      | 0.739 | 0.752      | 0.710  | 0.48    |
+| cnmf      | 0.796      | 0.725 | 0.779      | 0.719  | 0.90    |
+| cc        | 0.841      | 0.763 | 0.829      | 0.747  | 0.15    |
+| siplca    | 0.828      | 0.769 | 0.816      | 0.732  | 0.46    |
+| vmo       | 0.798      | 0.861 | 0.841      | 0.772  | 0.38    |
 
 ## Demonstration Notebook ##
 
