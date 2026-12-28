@@ -29,22 +29,8 @@ Getting the Datasets
 The datasets of MSAF are included in a separate repo due to their heavy size.
 They can be downloaded from `<https://github.com/urinieto/msaf-data>`_
 
-Additional notes for OS X
--------------------------
+Audio formats
+-------------
 
-By default, Numpy is compiled against the Accelerate Framework by Apple.
-While this framework is remarkably fast, Apple `does not want you to fork()
-without exec <http://mail.scipy.org/pipermail/numpy-discussion/2012-August/063589.html>`_, which may result in nasty crashes when using more than one thread (``-j > 1``).
-
-The solution is to use an alternative framework, like OpenBLAS, and link it to
-Numpy instead of the Accelerate Framework.
-There is a nice explanation to do so `here <http://stackoverflow.com/a/14391693/777706>`_.
-
-ffmpeg
-------
-
-To fuel `audioread` with more audio-decoding power, you can install *ffmpeg* which
-ships with many audio decoders.
-
-You can use *homebrew* to install the program by calling
-`brew install ffmpeg` or get a binary version from their website https://www.ffmpeg.org.
+MSAF can read the most common formats (e.g., WAV, FLAC, OGG, and MP3) without installing anything else.
+For others, like M4A, install `ffmpeg <https://www.ffmpeg.org>`_ (e.g., with ``brew install ffmpeg`` on macOS, or ``apt install ffmpeg`` on Ubuntu).
