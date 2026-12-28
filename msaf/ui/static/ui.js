@@ -180,6 +180,8 @@ async function openSong(id) {
   if (!analysis) return;
   song = { ...analysis, beats: [] };
   duration = analysis.duration;
+  $("audio-error").hidden = true;
+  retried = false;
   audio.src = uploads.get(id)?.url || `api/songs/${id}/audio`;
   $("wave").setAttribute("aria-valuemax", Math.round(duration));
   $("similarity").querySelector("canvas").width = 0;
@@ -321,7 +323,7 @@ function drawLanes() {
       node.style.width = `max(1px, calc(${percent(Math.min(segment.end, duration) - segment.start)} - 2px))`;
       const text = [segment.label || "Section", `${formatTime(segment.start, 1)} – ${formatTime(segment.end, 1)}`];
       node.ariaLabel = text.join(", ");
-      node.onclick = () => { seek(segment.start); audio.play(); };
+      node.onclick = () => { seek(segment.start); play(); };
       node.onpointermove = (event) => showTooltip(event.clientX, event.clientY, ...text);
       node.onfocus = () => {
         const box = node.getBoundingClientRect();
@@ -460,6 +462,7 @@ function movePlayhead() {
 /* Clicks at the boundaries of the selected result. They're scheduled slightly
    before, so that they don't depend on when the screen is drawn */
 const CLICKS_AHEAD = 0.15;
+let retried = false;  // Whether the audio was loaded again after an error
 let clickContext = null, clicks = [], clicksUntil = 0;
 
 /* Browsers only allow sounds after the user clicks or presses something */
@@ -509,12 +512,48 @@ function animate() {
 audio.onplay = () => { $("play").textContent = "Pause"; $("play").ariaLabel = "Pause"; resetClicks(); animate(); };
 audio.onpause = () => { $("play").textContent = "Play"; $("play").ariaLabel = "Play"; resetClicks(); movePlayhead(); };
 audio.onseeked = () => { resetClicks(); movePlayhead(); };
-audio.onerror = () => {
+/* Loads the song again, from the same moment */
+function reloadAudio(playing) {
+  const time = audio.currentTime;
+  audio.src = audio.src;
+  audio.currentTime = time;
+  if (playing) audio.play().catch(() => {});
+}
+
+function play() {
+  if (audio.error) {
+    retried = false;
+    reloadAudio(false);
+  }
+  audio.play().catch(() => {}); // See onerror
+}
+
+/* Why the song can't be read, if that's the problem */
+async function findAudioProblem() {
+  const upload = uploads.get(songId);
+  if (upload) {
+    return upload.blob.slice(0, 1).arrayBuffer().then(() => null, () => "The file was moved or changed. Add it again to listen to it.");
+  }
+  return request(audio.src, { headers: { Range: "bytes=0-0" } }).then(() => null, (error) => (error instanceof TypeError ? stopped() : error.message));
+}
+
+audio.onerror = async () => {
   if (!song) return;
-  $("error").textContent = "Your browser can't play this type of file, but MSAF can still analyze it.";
-  $("error").hidden = false;
+  const { src, error, paused } = audio;
+  const problem = await findAudioProblem();
+  if (audio.src !== src || audio.error !== error) return;
+  if (!problem && !retried) {
+    // Maybe the connection failed, and it's back
+    retried = true;
+    reloadAudio(!paused);
+    return;
+  }
+  const lost = error.code === MediaError.MEDIA_ERR_NETWORK;
+  $("audio-error").textContent = problem || (lost ? "The connection failed. Press Play to try again." : "Your browser can't play this type of file, but MSAF can still analyze it.");
+  $("audio-error").hidden = false;
 };
-const togglePlay = () => (audio.paused ? audio.play() : audio.pause());
+audio.oncanplay = () => { $("audio-error").hidden = true; };
+const togglePlay = () => (audio.paused || audio.error ? play() : audio.pause());
 $("play").onclick = togglePlay;
 
 /* ---------- Events ---------- */
@@ -525,7 +564,7 @@ const timeAt = (event, track, axis = "x") => {
   return Math.max(0, Math.min(1, position)) * duration;
 };
 $("wave").onclick = (event) => seek(timeAt(event, $("wave")));
-$("similarity").onclick = (event) => { seek(timeAt(event, $("similarity"))); audio.play(); };
+$("similarity").onclick = (event) => { seek(timeAt(event, $("similarity"))); play(); };
 $("wave").onpointermove = (event) => {
   const time = timeAt(event, $("wave"));
   $("cursor").hidden = false;

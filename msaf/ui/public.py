@@ -246,6 +246,8 @@ class PublicHandler(Handler):
         create = url.path == "/api/info"
         session, new_token = self.server.visitors.enter(token, create)
         if session is None:
+            if self.command == "GET" and self._is_shared_audio(url):
+                return None  # To keep listening to the songs that aren't private
             raise RequestError(
                 HTTPStatus.GONE,
                 "Your songs were deleted, since the page wasn't used for a while. "
@@ -254,6 +256,10 @@ class PublicHandler(Handler):
         if new_token != token:
             self._new_token = new_token
         return session
+
+    def _is_shared_audio(self, url):
+        match = re.fullmatch(r"/api/songs/(\d+)/audio", url.path)
+        return bool(match) and int(match[1]) < len(self.server.visitors.shared.songs)
 
     def end_headers(self):
         if self._new_token:
@@ -272,6 +278,8 @@ class PublicHandler(Handler):
         return "MSAF couldn't do it. Try with other options, or with another song"
 
     def _get_song(self, match):
+        if self.session is None:
+            return self.server.visitors.shared.songs[int(match[1])]
         self._song = super()._get_song(match)
         return self._song
 

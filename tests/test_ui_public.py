@@ -104,6 +104,10 @@ def test_cookies(server):
     assert status == 200 and "Set-Cookie" not in headers
     for stranger.cookie in (None, "msaf=made-up", "msaf=\x01;;="):
         assert stranger.get("/api/songs/0/analysis")[0] == 410
+        # Except for the audio of the shared songs, to keep playing them
+        assert stranger.get("/api/songs/0/audio")[0] == 200
+        assert stranger.get("/api/songs/1/audio")[0] == 410
+        assert stranger.send("POST", "/api/songs/0/audio", b"x")[0] == 410
     # The token isn't the one that was made up
     stranger.cookie = "msaf=made-up"
     assert "made-up" not in stranger.get("/api/info")[1]["Set-Cookie"]
@@ -158,7 +162,7 @@ def test_idle_visitors(server):
 def test_too_many_visitors(server, monkeypatch):
     monkeypatch.setattr(public, "MAX_VISITORS", 2)
     one, two, three = (Visitor(server) for _ in range(3))
-    assert one.get("/api/songs/0/audio")[0] == 410
+    assert one.get("/api/songs/0/analysis")[0] == 410
     assert two.get("/api/songs/0/audio")[0] == 200
     assert three.get("/api/songs/0/audio")[0] == 200
     for session in server.visitors.sessions.values():
@@ -177,7 +181,7 @@ def test_too_many_songs(server, monkeypatch):
     assert two.add(make_song())[0] == 200
     # Makes space with the oldest visitor that has songs
     assert three.add(make_song())[0] == 200
-    assert one.get("/api/songs/0/audio")[0] == 410
+    assert one.get("/api/songs/0/analysis")[0] == 410
     assert len(two.songs()) == len(three.songs()) == 2
 
 
