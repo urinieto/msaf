@@ -149,3 +149,15 @@ def test_very_short_inputs(n_samples, n_frames):
     inputs = model.compute_inputs(np.ones(n_samples, dtype=np.float32))
     assert inputs.shape == (n_frames, 400)
     assert np.all(np.isfinite(inputs))
+
+
+def test_no_frames(monkeypatch):
+    """The algorithm doesn't find any boundaries without frames to analyze."""
+    song = np.random.RandomState(0).randn(5 * 22050)
+    monkeypatch.setattr(
+        model, "compute_inputs", lambda audio: np.zeros((0, 5 * model.N_BANDS))
+    )
+    times, _ = msaf.process(
+        song, sr=22050, boundaries_id="cnn", feature="pcp", framesync=True
+    )
+    np.testing.assert_allclose(times, [0, 5])

@@ -107,7 +107,6 @@ class Features(metaclass=MetaFeatures):
         self._ann_beatsync_features = None  # Annotated Beat-sync features
         self._est_multibeat_features = None  # Estimated multibeat features
         self._ann_multibeat_features = None  # Annotated multibeat features
-        self._audio = None  # Actual audio signal
         self._audio_harmonic = None  # Harmonic audio signal
         self._audio_percussive = None  # Percussive audio signal
         self._framesync_times = None  # The times of the framesync features
@@ -164,6 +163,10 @@ class Features(metaclass=MetaFeatures):
         frames: np.array
             Frame indices of the beats, all of them inside the original signal.
         """
+        # Compute harmonic-percussive source separation if needed
+        if self._audio_percussive is None:
+            self._audio_harmonic, self._audio_percussive = self.compute_HPSS()
+
         y = self._audio_percussive
         n_frames = 1 + len(y) // self.hop_length
         min_samples = int(MIN_BEAT_TRACKING_DUR * self.sr)
@@ -184,10 +187,6 @@ class Features(metaclass=MetaFeatures):
         frames: np.array
             Frame indices of estimated beats.
         """
-        # Compute harmonic-percussive source separation if needed
-        if self._audio_percussive is None:
-            self._audio_harmonic, self._audio_percussive = self.compute_HPSS()
-
         # Compute beats
         tempo, frames = self.file_struct.remember(
             ("beats", self.file_struct.audio_file, self.sr, self.hop_length),
@@ -797,12 +796,18 @@ class Features(metaclass=MetaFeatures):
             lambda: self.file_struct.load_audio(self.sr),
         )
 
+    @property
+    def _audio(self):
+        """The actual audio signal, which is only loaded if it's needed."""
+        return self._load_audio()
+
     def _compute_all_features(self):
         """Computes all the features (beatsync, framesync) from the audio."""
-        self._audio = self._load_audio()
-
         # Get duration of audio file
-        self.dur = len(self._audio) / float(self.sr)
+        self.dur = self.file_struct.remember(
+            ("duration", self.file_struct.audio_file, self.sr),
+            lambda: len(self._audio) / float(self.sr),
+        )
 
         # Compute actual features
         feat_type = self.feat_type

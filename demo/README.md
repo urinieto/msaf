@@ -1,10 +1,10 @@
 # Demo of MSAF
 
-This folder has a container with the page of MSAF (`msaf ui --public`) and some example songs, to host it on [Google Cloud Run](https://cloud.google.com/run).
+This folder has a container with the page of MSAF (`msaf ui --public`) and some example songs, to host it on [Google Cloud Run](https://cloud.google.com/run). It's online at https://msaf-778830887104.us-central1.run.app
 
 ## Your songs
 
-The songs that you add are sent to the server only to analyze them. Nobody else can open them, and they're deleted when the page hasn't been used for 30 minutes, or before that if the server restarts. To keep them on your computer, install MSAF (`pip install msaf`) and run `msaf ui`.
+The songs that you add are sent to the server only to analyze them. Nobody else can open them, and they're deleted as soon as they have been analyzed. They're never saved in a permanent storage. The results are deleted when the page hasn't been used for 30 minutes. To keep them on your computer, install MSAF (`pip install msaf`) and run `msaf ui`.
 
 ## Credits of the example songs
 
@@ -24,7 +24,16 @@ You need a Google Cloud project with billing, and the [`gcloud` command](https:/
 gcloud auth login
 gcloud config set project MY_PROJECT
 gcloud services enable run.googleapis.com cloudbuild.googleapis.com artifactregistry.googleapis.com
+
+# Let the default account of the project build the container (PROJECT_NUMBER is in the output of the first command)
+gcloud projects describe MY_PROJECT
+gcloud projects add-iam-policy-binding MY_PROJECT --role roles/run.builder --condition None \
+    --member serviceAccount:PROJECT_NUMBER-compute@developer.gserviceaccount.com
+# Account without any permissions, to run the page
+gcloud iam service-accounts create msaf-page
+
 gcloud run deploy msaf --source demo --region us-central1 --allow-unauthenticated \
+    --service-account msaf-page@MY_PROJECT.iam.gserviceaccount.com \
     --cpu 2 --memory 4Gi --max-instances 1 --timeout 600
 ```
 
