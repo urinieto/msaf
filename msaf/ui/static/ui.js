@@ -17,11 +17,44 @@ async function request(path, options) {
   const response = await fetch(path, options);
   if (!response.ok) {
     const body = await response.json().catch(() => ({}));
-    throw new Error(body.error || "MSAF didn't answer. Is it still running?");
+    const error = new Error(body.error || "MSAF didn't answer. Is it still running?");
+    throw Object.assign(error, { status: response.status });
   }
   return response;
 }
 const getJson = async (path, options) => (await request(path, options)).json();
+
+/* Songs that were added to a public server. It deletes them when they have been
+   analyzed, so the page plays its own copy, and sends it again if it's needed */
+const uploads = new Map();
+
+async function analyze(id, path, options) {
+  const file = uploads.get(id);
+  if (!file) return request(path, options);
+  clearTimeout(file.timer);
+  file.uses += 1;
+  try {
+    await file.finishing;
+    for (let attempt = 0; ; attempt++) {
+      try {
+        return await request(path, options);
+      } catch (error) {
+        if (error.status !== 409 || attempt === 2) throw error;
+        file.sending ??= request(`api/songs/${id}/audio`, { method: "POST", body: file.blob }).finally(() => { file.sending = null; });
+        await file.sending;
+      }
+    }
+  } finally {
+    file.uses -= 1;
+    // Unless something else is about to start
+    if (!file.uses) file.timer = setTimeout(() => finish(id), 500);
+  }
+}
+const analyzeJson = async (...args) => (await analyze(...args)).json();
+
+function finish(id) {
+  uploads.get(id).finishing = request(`api/songs/${id}/finish`, { method: "POST" }).catch(() => {});
+}
 
 function formatTime(seconds, decimals = 0) {
   const unit = 10 ** decimals;
@@ -79,10 +112,10 @@ async function start() {
 }
 
 /* What the visitors of a public server need to know */
-function showNotice({ megabytes, minutes, idle }, about) {
+function showNotice({ megabytes, minutes }, about) {
   const link = element("a", { href: "https://github.com/urinieto/msaf", textContent: "install MSAF" });
   $("notice").replaceChildren(
-    `Your songs are sent to this server, only you can open them, and they're deleted after ${idle} minutes without using the page. `
+    `Your songs are sent to this server, only you can open them, and they're deleted as soon as they have been analyzed. `
     + `They can have up to ${minutes} minutes and ${megabytes} MB. Only add music that you have the right to use. To keep your songs on your computer, `, link, ".");
   if (about) $("notice").append(" ", element("a", { href: about, textContent: "About this page and its songs" }), ".");
   $("notice").hidden = false;
@@ -103,6 +136,7 @@ async function addSongs(files) {
     });
     if (added) {
       info.songs[added.id] = added.name;
+      if (info.limits) uploads.set(added.id, { blob: file, url: URL.createObjectURL(file), uses: 0 });
       first ??= added.id;
     } else {
       failed = `${file.name}: ${$("error").textContent}`;
@@ -127,14 +161,14 @@ async function openSong(id) {
   $("work").hidden = false;
   pending = null;
   $("timeline").classList.add("loading");
-  const analysis = await working("Opening the song…", () => getJson(`api/songs/${id}/analysis`));
+  const analysis = await working("Opening the song…", () => analyzeJson(id, `api/songs/${id}/analysis`));
   if (id !== songId) return;
   $("timeline").classList.toggle("loading", !analysis);
   $("opening").hidden = !analysis;
   if (!analysis) return;
   song = { ...analysis, beats: [] };
   duration = analysis.duration;
-  audio.src = `api/songs/${id}/audio`;
+  audio.src = uploads.get(id)?.url || `api/songs/${id}/audio`;
   $("wave").setAttribute("aria-valuemax", Math.round(duration));
   $("similarity").querySelector("canvas").width = 0;
   $("reference-label").hidden = analysis.references.length < 2;
@@ -146,7 +180,7 @@ async function openSong(id) {
   await findSections();
   if (id !== songId) return;
   loadSimilarity();
-  const beats = await getJson(`api/songs/${id}/beats`).catch(() => []);
+  const beats = await analyzeJson(id, `api/songs/${id}/beats`).catch(() => []);
   if (id === songId) { song.beats = beats; drawWave(); }
 }
 
@@ -174,7 +208,7 @@ async function findSections() {
   const current = pending = { title: names, settings: params.feature, slow, start: Date.now() };
   drawLanes();
   const result = await working("Finding the sections…", () =>
-    getJson(`api/songs/${id}/segment`, {
+    analyzeJson(id, `api/songs/${id}/segment`, {
       method: "POST", body: JSON.stringify(params), headers: { "Content-Type": "application/json" },
     }));
   if (id !== songId) return;
@@ -340,7 +374,7 @@ async function loadSimilarity() {
   const id = songId, feature = $("similarity-feature").value;
   $("similarity").classList.add("loading");
   const matrix = await working("Comparing all the moments of the song…", async () =>
-    new Uint8Array(await (await request(`api/songs/${id}/similarity?feature=${encodeURIComponent(feature)}`)).arrayBuffer()));
+    new Uint8Array(await (await analyze(id, `api/songs/${id}/similarity?feature=${encodeURIComponent(feature)}`)).arrayBuffer()));
   if (!matrix || id !== songId || feature !== $("similarity-feature").value) return;
   song.similarity = matrix;
   drawSimilarity();
@@ -497,5 +531,8 @@ document.addEventListener("drop", (event) => {
 });
 new ResizeObserver(drawWave).observe($("wave"));
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", drawWave);
+
+/* When the page is closed before finishing */
+window.addEventListener("pagehide", () => { for (const id of uploads.keys()) navigator.sendBeacon(`api/songs/${id}/finish`); });
 
 start();

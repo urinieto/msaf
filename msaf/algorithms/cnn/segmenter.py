@@ -85,6 +85,17 @@ class Segmenter(BoundaryMixin, SegmenterInterface):
                 % self.file_struct.audio_file
             )
 
+    def _compute_probs(self):
+        """How likely it is that there's a boundary in each frame of the
+        networks: the average of all of them, or only the selected one."""
+        networks = model.load_models()
+        if self.config["cnn_model"] is not None:
+            networks = [networks[self.config["cnn_model"]]]
+        inputs = model.compute_inputs(self._load_audio())
+        if len(inputs) == 0:
+            return np.empty(0)
+        return np.mean([model.run_network(n, inputs) for n in networks], axis=0)
+
     def processFlat(self):
         """Main process.
 
@@ -98,14 +109,13 @@ class Segmenter(BoundaryMixin, SegmenterInterface):
         n_frames = self._preprocess().shape[0]
         frame_times = self.features.frame_times
 
-        # Average of the networks
-        networks = model.load_models()
-        if self.config["cnn_model"] is not None:
-            networks = [networks[self.config["cnn_model"]]]
-        inputs = model.compute_inputs(self._load_audio())
+        # They only depend on the audio, so they're useful for other features
+        probs = self.file_struct.remember(
+            ("cnn", self.file_struct.audio_file, self.config["cnn_model"]),
+            self._compute_probs,
+        )
         bounds = np.empty(0)
-        if len(inputs) > 0:
-            probs = np.mean([model.run_network(n, inputs) for n in networks], axis=0)
+        if len(probs) > 0:
             fps = model.SR / model.HOP / model.POOL
             bounds = model.frames_to_time(pick_peaks(probs, fps, self.config))
 

@@ -4,7 +4,7 @@ This folder has a container with the page of MSAF (`msaf ui --public`) and some 
 
 ## Your songs
 
-The songs that you add are sent to the server only to analyze them. Nobody else can open them, and they're deleted when the page hasn't been used for 30 minutes, or before that if the server restarts. To keep them on your computer, install MSAF (`pip install msaf`) and run `msaf ui`.
+The songs that you add are sent to the server only to analyze them. Nobody else can open them, and they're deleted as soon as they have been analyzed. They're never saved in a permanent storage. The results are deleted when the page hasn't been used for 30 minutes. To keep them on your computer, install MSAF (`pip install msaf`) and run `msaf ui`.
 
 ## Credits of the example songs
 

@@ -16,7 +16,7 @@ You can give it multiple songs, folders, or a whole dataset, or nothing at all, 
 To stop it, press Ctrl+C in the terminal.
 
 There's also `an online demo <https://msaf-778830887104.us-central1.run.app>`_, to try it without installing anything.
-In this one, the songs that you add are sent to the server, and deleted after 30 minutes without using the page.
+In this one, the songs that you add are sent to the server, and deleted as soon as they have been analyzed.
 
 Comparing Algorithms
 --------------------
@@ -60,7 +60,7 @@ With ``--public``, anybody who can reach the server can::
     msaf ui --public --port 8080 example_songs/
 
 * All the visitors see the songs of the command, but only their own results.
-* The songs that they add are private, and they're deleted when the page hasn't been used for 30 minutes.
+* The songs that they add are private, and they're deleted as soon as they have been analyzed (or 5 minutes later, if the page is closed before). The page plays its own copy, and sends it again if another algorithm needs it. The results are deleted when the page hasn't been used for 30 minutes.
 * There are limits: songs of up to 10 minutes and 30 MB, 5 per visitor, and one computation at a time.
 
 With ``--about URL``, the page has a link to another one, for instance with the credits of the songs.

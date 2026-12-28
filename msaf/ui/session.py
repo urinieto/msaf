@@ -68,9 +68,15 @@ class Song:
         self.file_struct = io.FileStruct(os.path.abspath(path), cache_dir)
         self.results = []
         self._references = None
+        self._analysis = None
 
     def analyze(self):
         """Duration and waveform, from 0 to 1, and annotations."""
+        if self._analysis is None:
+            self._analysis = self._analyze()
+        return self._analysis
+
+    def _analyze(self):
         audio = self.file_struct.remember(
             ("audio", self.file_struct.audio_file, SR),
             lambda: self.file_struct.load_audio(SR),

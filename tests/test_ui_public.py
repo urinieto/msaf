@@ -260,6 +260,76 @@ def test_memory(server):
     assert not kept(sessions[0], 1) and "audio" in kept(sessions[0], 0)
 
 
+def test_songs_are_deleted(server):
+    """The audio is deleted after analyzing it, and it can be sent again."""
+    visitor = Visitor(server)
+    session = next(iter(server.visitors.sessions.values()))
+    content = make_song(4)
+    assert visitor.add(content)[0] == 200
+    song, url = session.songs[1], "/api/songs/1"
+    kept = song.file_struct._memory
+    analysis = visitor.get(url + "/analysis")[2]
+    similarity = visitor.get(url + "/similarity?feature=pcp")[2]
+    first = visitor.segment(1, boundaries_id="cnn", labels_id=None, feature="pcp")[1]
+    assert os.path.isfile(song.path) and "audio" in {key[0] for key in kept}
+
+    assert visitor.send("POST", url + "/finish")[0] == 200
+    assert os.listdir(os.path.dirname(song.path)) == []
+    assert not {key[0] for key in kept} & {"audio", "hpss"}
+    # What was computed is still there, also for other labels
+    assert visitor.get(url + "/analysis")[2] == analysis
+    assert visitor.get(url + "/similarity?feature=pcp")[2] == similarity
+    params = dict(boundaries_id="cnn", feature="pcp")
+    status, second = visitor.segment(1, labels_id="fmc2d", **params)
+    assert status == 200 and len(second["segments"]) == len(first["segments"])
+    assert visitor.get(url + "/jams/0")[0] == 200
+
+    # The rest needs the audio
+    for path in ("/audio", "/similarity?feature=mfcc"):
+        status, _, answer = visitor.get(url + path)
+        assert status == 409 and b"deleted" in answer
+    assert visitor.send("POST", url + "/audio", b"not audio")[0] == 400
+    assert visitor.send("POST", url + "/audio")[0] == 400
+    assert not os.path.isfile(song.path)
+    assert visitor.send("POST", url + "/audio", content)[0] == 200
+    assert visitor.get(url + "/audio")[2] == content
+    assert visitor.get(url + "/similarity?feature=mfcc")[0] == 200
+    assert session.uploads == 1 and len(session.songs) == 2
+
+    # The songs of the command are never deleted, nor the ones of other visitors
+    assert visitor.send("POST", "/api/songs/0/finish")[0] == 200
+    assert visitor.send("POST", "/api/songs/0/audio", content)[0] == 400
+    assert visitor.get("/api/songs/0/audio")[0] == 200
+    assert Visitor(server).send("POST", url + "/finish")[0] == 404
+    assert os.path.isfile(song.path)
+
+
+def test_delete_songs_in_use(server):
+    """Songs are deleted when everything that was asked for has finished."""
+    visitor = Visitor(server)
+    visitor.add(make_song())
+    visitors = server.visitors
+    session = next(iter(visitors.sessions.values()))
+    song = session.songs[1]
+    with visitors.take_turn(session, song):
+        assert visitor.send("POST", "/api/songs/1/finish")[0] == 200
+        assert os.path.isfile(song.path)
+    assert not os.path.isfile(song.path)
+    assert not visitors._uses and not visitors._finished
+
+
+def test_delete_idle_songs(server):
+    """If the page is closed, it can't say that it has finished."""
+    visitor = Visitor(server)
+    visitor.add(make_song())
+    session = next(iter(server.visitors.sessions.values()))
+    session.last_use -= 60 * public.IDLE_AUDIO_MINUTES + 1
+    server.visitors.clean()
+    assert not os.path.isfile(session.songs[1].path)
+    assert os.path.isfile(session.songs[0].path)
+    assert len(visitor.songs()) == 2
+
+
 def test_about():
     with public.PublicServer(
         Session(), host="127.0.0.1", about="https://a.b"

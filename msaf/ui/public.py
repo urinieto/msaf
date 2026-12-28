@@ -1,10 +1,17 @@
 """Server of the page that anybody can use, with limits.
 
 It has to be behind a proxy that uses HTTPS, like the ones of the hosting services.
+
+The audio of the songs that the visitors add is deleted when the page has finished
+analyzing them, and only what was computed is kept. If it's needed again, the page
+sends it again.
 """
+import os
+import re
 import secrets
 import threading
 import time
+from collections import Counter
 from contextlib import contextmanager
 from copy import copy
 from http import HTTPStatus
@@ -28,8 +35,10 @@ MAX_VISITORS = 200
 MAX_WAITING = 10
 MAX_WAITING_VISITOR = 3
 IDLE_MINUTES = 30
+IDLE_AUDIO_MINUTES = 5  # If the page couldn't say that it had finished
 WAIT_SECONDS = 180
 COOKIE = "msaf"
+DELETED = "This song was deleted after analyzing it. Add it again"
 
 
 class VisitorSession(Session):
@@ -63,6 +72,8 @@ class Visitors:
         self.waiting = 0
         self.turn = threading.Lock()  # One computation at a time
         self.last_song = None  # The only one that visitors added with its audio
+        self._uses = Counter()  # Computations of each song, also the waiting ones
+        self._finished = set()  # Songs to delete when their computations end
         self._lock = threading.Lock()
 
     def enter(self, token, create=False):
@@ -88,10 +99,42 @@ class Visitors:
     def clean(self):
         """Deletes the sessions that haven't been used for a while."""
         limit = time.monotonic() - 60 * IDLE_MINUTES
+        audio_limit = time.monotonic() - 60 * IDLE_AUDIO_MINUTES
         with self._lock:
             for token, session in list(self.sessions.items()):
-                if not session.requests and session.last_use < limit:
+                if session.requests:
+                    continue
+                if session.last_use < limit:
                     self.sessions.pop(token).close()
+                elif session.last_use < audio_limit:
+                    for song in session.songs[session.n_shared :]:
+                        self._delete_audio(song)
+
+    def _delete_audio(self, song):
+        """Deletes the file of a song, and its audio in memory."""
+        self._finished.discard(song)
+        song.file_struct.clear_audio()
+        try:
+            os.remove(song.path)
+        except FileNotFoundError:
+            pass
+
+    def finish_song(self, session, song):
+        """Deletes the audio of a song that a visitor added, as soon as nothing
+        is being computed with it."""
+        if song in session.songs[: session.n_shared]:
+            return
+        with self._lock:
+            if self._uses[song]:
+                self._finished.add(song)
+            else:
+                self._delete_audio(song)
+
+    def restore_song(self, song, path):
+        """Puts the file of a song back."""
+        with self._lock:
+            self._finished.discard(song)
+            os.replace(path, song.path)
 
     def _delete_oldest(self, with_songs=False):
         idle = [
@@ -135,18 +178,30 @@ class Visitors:
                 raise busy
             self.waiting += 1
             session.waiting += 1
+            self._uses[song] += 1
         try:
             if not self.turn.acquire(timeout=WAIT_SECONDS):
                 raise busy
             try:
                 self._forget_last_song(session, song)
                 yield
+            except RequestError:
+                raise
+            except Exception as error:
+                if os.path.isfile(song.path):
+                    raise
+                raise RequestError(HTTPStatus.CONFLICT, DELETED) from error
             finally:
                 self.turn.release()
         finally:
             with self._lock:
                 self.waiting -= 1
                 session.waiting -= 1
+                self._uses[song] -= 1
+                if not self._uses[song]:
+                    del self._uses[song]
+                    if song in self._finished:
+                        self._delete_audio(song)
 
     def _forget_last_song(self, session, song):
         """The audio of all the songs wouldn't fit in memory."""
@@ -227,7 +282,35 @@ class PublicHandler(Handler):
         limits = dict(megabytes=MAX_MEGABYTES, minutes=MAX_MINUTES, idle=IDLE_MINUTES)
         return dict(super()._get_info(), limits=limits, about=self.server.about)
 
+    def _send_audio(self, path):
+        if not os.path.isfile(path):
+            raise RequestError(HTTPStatus.CONFLICT, DELETED)
+        super()._send_audio(path)
+
+    def _restore_song(self, song):
+        """Receives again a song that was deleted."""
+        if song in self.session.songs[: self.session.n_shared]:
+            raise RequestError(HTTPStatus.BAD_REQUEST, "Wrong request")
+        length = int(self.headers.get("Content-Length") or 0)
+        if not 0 < length <= self.max_upload:
+            raise RequestError(HTTPStatus.BAD_REQUEST, "The file is too large")
+        path = self.session.upload_path(os.path.basename(song.path))
+        try:
+            self._receive(path, length)
+            self._check_song(path)
+            self.server.visitors.restore_song(song, path)
+        finally:
+            self.session.delete_upload(path)
+        self._send_json({})
+
     def _post(self, url):
+        match = re.fullmatch(r"/api/songs/(\d+)/(audio|finish)", url.path)
+        if match:
+            song = self._get_song(match)
+            if match[2] == "audio":
+                return self._restore_song(song)
+            self.server.visitors.finish_song(self.session, song)
+            return self._send_json({})
         if url.path != "/api/songs":
             return super()._post(url)
         self.server.visitors.reserve_song(self.session)

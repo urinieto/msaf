@@ -116,7 +116,9 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(content)))
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
-        self.send_header("Content-Security-Policy", "default-src 'self'; img-src data:")
+        # The page plays the songs that it adds from the browser (blob)
+        policy = "default-src 'self'; img-src data:; media-src 'self' blob:"
+        self.send_header("Content-Security-Policy", policy)
         for name, value in headers:
             self.send_header(name, value)
         self.end_headers()
