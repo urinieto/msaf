@@ -77,6 +77,13 @@ class FileStruct:
         """
         self._memory = {}
 
+    def clear_audio(self):
+        """Forgets the audio, which is most of the memory, but keeps the beats
+        and the features. If it's needed again, it's loaded again."""
+        for key in list(self._memory):
+            if key[0] in ("audio", "hpss"):
+                self._memory.pop(key, None)
+
     def remember(self, key, compute):
         """Returns the value of the given key if it's in memory. Otherwise, it
         computes it by calling `compute`, and keeps it."""

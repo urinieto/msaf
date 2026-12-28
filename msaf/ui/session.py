@@ -6,6 +6,7 @@ import shutil
 import tempfile
 import threading
 from copy import copy
+from types import SimpleNamespace
 
 import numpy as np
 
@@ -149,7 +150,8 @@ class Song:
             "segments": to_segments(times, names),
             "scores": self._evaluate(times, labels),
         }
-        config["features"] = features
+        # To save the results: the features also have the audio, which is large
+        config["features"] = SimpleNamespace(dur=features.dur)
         self.results.append((times, labels, boundaries_id, labels_id, config))
         return result
 

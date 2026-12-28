@@ -270,7 +270,7 @@ class Server(ThreadingHTTPServer):
         logging.debug("Connection closed", exc_info=True)
 
 
-def run(paths=(), port=0, open_browser=True, cache_dir=None, public=False):
+def run(paths=(), port=0, open_browser=True, cache_dir=None, public=False, about=None):
     """Opens the page, and waits until it's stopped with Ctrl+C.
 
     Parameters
@@ -287,13 +287,15 @@ def run(paths=(), port=0, open_browser=True, cache_dir=None, public=False):
         Whether to accept connections from other computers. Each visitor only
         has access to their own songs and to the ones of `paths`, and there are
         limits (see `msaf.ui.public`).
+    about: str
+        With `public`, URL of a page with more information.
     """
     session = Session(paths, cache_dir)
     try:
         if public:
             from .public import PublicServer
 
-            server = PublicServer(session, port)
+            server = PublicServer(session, port, about=about)
         else:
             server = Server(session, port)
         with server:

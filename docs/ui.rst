@@ -60,5 +60,9 @@ With ``--public``, anybody who can reach the server can::
 * The songs that they add are private, and they're deleted when the page hasn't been used for 30 minutes.
 * There are limits: songs of up to 10 minutes and 30 MB, 5 per visitor, and one computation at a time.
 
+With ``--about URL``, the page has a link to another one, for instance with the credits of the songs.
+
 The server doesn't use HTTPS by itself, so it has to be behind a proxy that does, like the ones of the hosting services.
 A song of 10 minutes needs about 3 GB of memory.
+
+The `demo folder <https://github.com/urinieto/msaf/tree/main/demo>`_ has a container with some example songs, and the steps to host it on Google Cloud Run.
