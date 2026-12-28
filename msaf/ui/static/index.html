@@ -20,7 +20,9 @@
   <p id="error" role="alert" hidden></p>
   <section id="empty">
     <h2>Drop a song here</h2>
-    <p>Or choose it with “Add songs”. MSAF will find its sections. <span id="private">The song stays on this computer.</span></p>
+    <p>MSAF will find its sections. <span id="private">The song stays on this computer.</span></p>
+    <label class="button primary" id="choose" for="add" tabindex="0">Choose a song</label>
+    <div id="examples" hidden><p>Or try an example:</p></div>
   </section>
 
   <div id="work" hidden>
@@ -40,7 +42,7 @@
     <div id="player">
       <button id="play" aria-label="Play">Play</button>
       <span id="time">0:00</span>
-      <label class="check"><input type="checkbox" id="clicks"> Click at the boundaries</label>
+      <label class="check" title="To hear if the boundaries are in the right place"><input type="checkbox" id="clicks"> Play a click at each boundary<span id="clicks-title"></span></label>
       <label class="check" id="reference-label" hidden>Compare with <select id="reference"></select></label>
       <audio id="audio" preload="auto"></audio>
     </div>

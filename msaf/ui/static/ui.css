@@ -35,6 +35,9 @@ button:disabled { opacity: .5; cursor: default; }
 .primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
 #empty { margin: 12vh auto; max-width: 560px; padding: 56px 24px; text-align: center; border: 2px dashed var(--line); border-radius: 12px; }
 #empty p { color: var(--ink-2); }
+#choose { display: inline-block; padding: 8px 18px; color: var(--on-accent); }
+#examples { margin-top: 28px; }
+#examples button { display: block; width: 100%; margin-top: 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 body.drop { outline: 3px solid var(--accent); outline-offset: -3px; }
 #run, #player { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin-bottom: 14px; }
 #status, #notice { color: var(--ink-2); }

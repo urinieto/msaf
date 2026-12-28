@@ -16,7 +16,7 @@ jobs:
 
       - name: Build it with the code of this commit
         run: >
-          docker build demo --tag msaf-demo --build-arg
+          docker build demo --tag msaf-demo --build-arg PREPARE=--quick --build-arg
           MSAF=https://github.com/$GITHUB_REPOSITORY/archive/$GITHUB_SHA.tar.gz
 
       - name: Run it with the limits of the server

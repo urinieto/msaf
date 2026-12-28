@@ -108,7 +108,17 @@ async function start() {
     option.textContent = "Bar (needs msaf[downbeats])";
   }
   listSongs();
-  if (info.songs.length) openSong(0);
+  // A public page starts by asking for a song, and only suggests its examples
+  if (info.limits) listExamples(); else if (info.songs.length) openSong(0);
+}
+
+function listExamples() {
+  $("examples").append(...info.songs.map((name, id) => {
+    const button = element("button", { textContent: name });
+    button.onclick = () => openSong(id);
+    return button;
+  }));
+  $("examples").hidden = !info.songs.length;
 }
 
 /* What the visitors of a public server need to know */
@@ -123,7 +133,9 @@ function showNotice({ megabytes, minutes }, about) {
 }
 
 function listSongs() {
-  fillSelect($("song"), info.songs.map((name, i) => [i, name]), songId);
+  const songs = info.songs.map((name, i) => [i, name]);
+  if (songId < 0) songs.unshift([-1, "Choose an example…"]);
+  fillSelect($("song"), songs, songId);
   $("song-label").hidden = !info.songs.length;
 }
 
@@ -156,7 +168,7 @@ async function openSong(id) {
   song = null;
   lanes = [];
   shown = null;
-  $("song").value = id;
+  listSongs();
   $("empty").hidden = true;
   $("work").hidden = false;
   pending = null;
@@ -404,6 +416,7 @@ function drawSimilarity() {
 }
 
 function drawGrid() {
+  $("clicks-title").textContent = shown ? ` of ${shown.title}` : "";
   $("shown").textContent = shown ? `The white lines are the boundaries of ${shown.title}.` : "";
   const visible = shown && song?.similarity;
   $("grid").replaceChildren(...(visible ? shown.segments.slice(1) : []).flatMap(({ start }) => {
@@ -444,31 +457,58 @@ function movePlayhead() {
   }
 }
 
-let clickContext = null, lastTime = 0;
-function playClick() {
+/* Clicks at the boundaries of the selected result. They're scheduled slightly
+   before, so that they don't depend on when the screen is drawn */
+const CLICKS_AHEAD = 0.15;
+let clickContext = null, clicks = [], clicksUntil = 0;
+
+/* Browsers only allow sounds after the user clicks or presses something */
+function allowClicks() {
+  if (!$("clicks").checked) return;
   clickContext ??= new AudioContext();
-  const now = clickContext.currentTime;
+  if (clickContext.state !== "running") clickContext.resume();
+}
+
+function playClick(delay) {
+  const start = clickContext.currentTime + Math.max(0, delay);
   const oscillator = clickContext.createOscillator(), gain = clickContext.createGain();
   oscillator.frequency.value = 1500;
-  gain.gain.setValueAtTime(0.5, now);
-  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+  gain.gain.setValueAtTime(0.5, start);
+  gain.gain.exponentialRampToValueAtTime(0.001, start + 0.08);
   oscillator.connect(gain).connect(clickContext.destination);
-  oscillator.start(now);
-  oscillator.stop(now + 0.09);
+  oscillator.start(start);
+  oscillator.stop(start + 0.09);
+  oscillator.onended = () => { clicks = clicks.filter((other) => other !== oscillator); };
+  clicks.push(oscillator);
+}
+
+function scheduleClicks(time) {
+  // Late frames don't skip any click, but the ones of long ago don't sound
+  const from = Math.max(clicksUntil, time - 0.5), until = time + CLICKS_AHEAD;
+  if (until <= from) return;
+  clicksUntil = until;
+  if (!$("clicks").checked || !shown || clickContext?.state !== "running") return;
+  for (const { start } of shown.segments.slice(1)) if (start >= from && start < until) playClick(start - time);
+}
+
+/* When it stops, or jumps somewhere else */
+function resetClicks() {
+  for (const click of clicks) click.stop();
+  clicks = [];
+  // Starting from a boundary also sounds, although the position is rounded
+  clicksUntil = audio.currentTime - 0.02;
 }
 
 function animate() {
-  const time = audio.currentTime;
-  if ($("clicks").checked && shown && time > lastTime && time - lastTime < 0.5
-      && shown.segments.slice(1).some(({ start }) => start > lastTime && start <= time)) playClick();
-  lastTime = time;
+  if (audio.paused) return;
+  if (!audio.seeking) scheduleClicks(audio.currentTime);
   movePlayhead();
-  if (!audio.paused) requestAnimationFrame(animate);
+  requestAnimationFrame(animate);
 }
 
-audio.onplay = () => { $("play").textContent = "Pause"; $("play").ariaLabel = "Pause"; lastTime = audio.currentTime; animate(); };
-audio.onpause = () => { $("play").textContent = "Play"; $("play").ariaLabel = "Play"; };
-audio.onseeked = () => { lastTime = audio.currentTime; movePlayhead(); };
+audio.onplay = () => { $("play").textContent = "Pause"; $("play").ariaLabel = "Pause"; resetClicks(); animate(); };
+audio.onpause = () => { $("play").textContent = "Play"; $("play").ariaLabel = "Play"; resetClicks(); movePlayhead(); };
+audio.onseeked = () => { resetClicks(); movePlayhead(); };
 audio.onerror = () => {
   if (!song) return;
   $("error").textContent = "Your browser can't play this type of file, but MSAF can still analyze it.";
@@ -515,7 +555,9 @@ document.addEventListener("keydown", (event) => {
   else return;
   event.preventDefault();
 });
-$("add-label").onkeydown = (event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); $("add").click(); } };
+for (const type of ["click", "keydown"]) document.addEventListener(type, allowClicks, true);
+$("clicks").onchange = () => { allowClicks(); resetClicks(); };
+$("add-label").onkeydown = $("choose").onkeydown = (event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); $("add").click(); } };
 
 $("run").onsubmit = (event) => { event.preventDefault(); if (song) findSections(); };
 $("song").onchange = () => openSong(Number($("song").value));

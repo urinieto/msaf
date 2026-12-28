@@ -1,6 +1,10 @@
 """Songs that are open in the page, and what's computed for them."""
+import base64
 import importlib.util
+import itertools
+import json
 import logging
+import math
 import os
 import shutil
 import tempfile
@@ -15,6 +19,7 @@ from msaf import eval as evaluation
 from msaf import input_output as io
 from msaf import utils
 from msaf.base import Features, features_registry
+from msaf.exceptions import DownbeatEstimatorNotFound, FeatureTypeNotFound
 
 AUDIO_EXTENSIONS = (".wav", ".mp3", ".flac", ".ogg", ".aif", ".aiff", ".au", ".m4a")
 SR = 22050
@@ -59,7 +64,8 @@ class Song:
     """A song, with its annotations and results.
 
     The audio, the beats, and the features stay in memory, so that they're only
-    computed once.
+    computed once. If everything was computed before (see `precompute`), it's
+    read from the `cache_dir`.
     """
 
     def __init__(self, path, cache_dir=None):
@@ -69,9 +75,75 @@ class Song:
         self.results = []
         self._references = None
         self._analysis = None
+        self._saved = self._read_saved(cache_dir) if cache_dir else {}
+
+    @staticmethod
+    def _segment_key(boundaries_id, labels_id, feature, barwise):
+        return f"segment {boundaries_id} {labels_id} {feature} {barwise}"
+
+    def _saved_file(self, cache_dir):
+        return os.path.join(cache_dir, self.name + ".results.json")
+
+    def _read_saved(self, cache_dir):
+        try:
+            with open(self._saved_file(cache_dir), encoding="utf-8") as f:
+                saved = json.load(f)
+        except FileNotFoundError:
+            return {}
+        # Another version, or another song with the same name
+        if saved["version"] != msaf.__version__:
+            return {}
+        return saved if saved["size"] == os.path.getsize(self.path) else {}
+
+    def precompute(self, cache_dir, boundaries=None, labels=None, features=None):
+        """Computes everything that the page can ask for, and saves it, so that
+        opening this song afterwards doesn't need any computations.
+
+        Parameters
+        ----------
+        cache_dir: str
+            Folder to save it, which has to be the one of the page.
+        boundaries, labels, features: list of str
+            Algorithms and features to combine. By default, all of them.
+        """
+        boundaries = boundaries or io.get_all_boundary_algorithms()
+        labels = [None] + list(labels or io.get_all_label_algorithms())
+        features = features or list(features_registry)
+        saved = {
+            "version": msaf.__version__,
+            "size": os.path.getsize(self.path),
+            "analysis": self.analyze(),
+            "beats": self.get_beats(),
+        }
+        for feature in features:
+            matrix = self.compute_similarity(feature)
+            content = base64.b64encode(matrix.tobytes()).decode()
+            saved[f"similarity {feature}"] = content
+        for barwise in (False, True):
+            for ids in itertools.product(boundaries, labels, features):
+                try:
+                    result = self._run(*ids, barwise)
+                except (DownbeatEstimatorNotFound, FeatureTypeNotFound):
+                    continue  # It isn't available
+                saved[self._segment_key(*ids, barwise)] = result
+        os.makedirs(cache_dir, exist_ok=True)
+        with open(self._saved_file(cache_dir), "w", encoding="utf-8") as f:
+            json.dump(saved, f)
+        self._saved = saved
+
+    def is_saved(self, action, **params):
+        """Whether the answer to a request of the page was computed before."""
+        if action == "similarity":
+            action += f" {params['feature']}"
+        elif action == "segment":
+            _, barwise = self._get_configuration(**params)
+            action = self._segment_key(**dict(params, barwise=barwise))
+        return action in self._saved
 
     def analyze(self):
         """Duration and waveform, from 0 to 1, and annotations."""
+        if "analysis" in self._saved:
+            return self._saved["analysis"]
         if self._analysis is None:
             self._analysis = self._analyze()
         return self._analysis
@@ -107,6 +179,8 @@ class Song:
 
     def get_beats(self):
         """Times of the estimated beats."""
+        if "beats" in self._saved:
+            return self._saved["beats"]
         features = self._select_features("pcp", False)
         features.features  # Computes them, with the beats
         return [float(time) for time in features._est_beats_times]
@@ -119,6 +193,10 @@ class Song:
     def compute_similarity(self, feature):
         """Self-similarity matrix of some features, from 0 to 255, with evenly
         spaced frames."""
+        if f"similarity {feature}" in self._saved:
+            content = base64.b64decode(self._saved[f"similarity {feature}"])
+            size = math.isqrt(len(content))
+            return np.frombuffer(content, dtype=np.uint8).reshape(size, size)
         features = self._select_features(feature, False).framesync_features
         n = min(N_SIMILARITY, len(features))
         edges = np.linspace(0, len(features), n + 1).astype(int)
@@ -133,33 +211,53 @@ class Song:
         scaled = (similarity - low) / max(high - low, 1e-9)
         return np.round(np.clip(scaled, 0, 1) * 255).astype(np.uint8)
 
-    def segment(self, boundaries_id, labels_id, feature, barwise):
-        """Runs the algorithms, without saving their estimations, and evaluates
-        them if there are annotations."""
-        np.random.seed(123)  # As in msaf.process
+    def _get_configuration(self, boundaries_id, labels_id, feature, barwise):
+        """Parameters of the algorithms, and whether the features are barwise: by
+        default (`None`), it depends on the algorithm."""
         config = io.get_configuration(
             feature, False, False, boundaries_id, labels_id, barwise=barwise
         )
         config["hier"] = False
-        barwise = config.get("barwise", False)
+        return config, config.get("barwise", False)
+
+    def _run(self, boundaries_id, labels_id, feature, barwise):
+        """Runs the algorithms, and evaluates them if there are annotations."""
+        np.random.seed(123)  # As in msaf.process
+        config, barwise = self._get_configuration(
+            boundaries_id, labels_id, feature, barwise
+        )
         features = self._select_features(feature, barwise)
         times, labels = msaf.run.run_algorithms(
             self.file_struct, boundaries_id, labels_id, dict(config, features=features)
         )
+        return {
+            "times": [float(time) for time in times],
+            "labels": [int(label) for label in labels],
+            "scores": self._evaluate(times, labels),
+            "duration": float(features.dur),
+        }
+
+    def segment(self, boundaries_id, labels_id, feature, barwise):
+        """Finds the sections, without saving the estimations of the algorithms."""
+        params = (boundaries_id, labels_id, feature)
+        config, barwise = self._get_configuration(*params, barwise)
+        result = self._saved.get(self._segment_key(*params, barwise))
+        if result is None:
+            result = self._run(*params, barwise)
+        times, labels = np.asarray(result["times"]), np.asarray(result["labels"])
         names = [label_name(label) if labels_id else "" for label in labels]
-        result = {
-            "id": len(self.results),
+        # To save the results: the features also have the audio, which is large
+        config["features"] = SimpleNamespace(dur=result["duration"])
+        self.results.append((times, labels, boundaries_id, labels_id, config))
+        return {
+            "id": len(self.results) - 1,
             "boundaries_id": boundaries_id,
             "labels_id": labels_id,
             "feature": feature,
             "barwise": barwise,
             "segments": to_segments(times, names),
-            "scores": self._evaluate(times, labels),
+            "scores": result["scores"],
         }
-        # To save the results: the features also have the audio, which is large
-        config["features"] = SimpleNamespace(dur=features.dur)
-        self.results.append((times, labels, boundaries_id, labels_id, config))
-        return result
 
     def _evaluate(self, times, labels):
         """Scores of a result with each of the annotations."""

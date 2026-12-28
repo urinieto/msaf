@@ -54,7 +54,9 @@ To listen to a song, see its structure, and compare algorithms in your browser:
 msaf ui song.mp3
 ```
 
-You can also [try it online](https://msaf-778830887104.us-central1.run.app), without installing anything.
+You can also [try it online](https://msaf-778830887104.us-central1.run.app), without installing anything:
+
+[![Choosing a song, listening to its sections, and comparing two algorithms](https://raw.githubusercontent.com/urinieto/msaf/main/docs/images/demo.gif)](https://msaf-778830887104.us-central1.run.app)
 
 The [tutorial](https://msaf.readthedocs.io/en/latest/tutorial.html) explains how to use other [algorithms](https://msaf.readthedocs.io/en/latest/algorithms.html) and [features](https://msaf.readthedocs.io/en/latest/features.html), process whole datasets, and evaluate the results.
 
