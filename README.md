@@ -76,12 +76,12 @@ The boundaries of `cnn` next to the ones of [SCALE](https://github.com/Multimoda
 
 | System          | F-measure at 3 s | F-measure at 0.5 s | Section names | Seconds per song |
 |-----------------|------------------|--------------------|---------------|------------------|
-| cnn (MSAF)*     | 0.745            | 0.557              | -             | 8                |
+| cnn (MSAF)      | 0.727            | 0.496              | -             | 8                |
 | SCALE*          | 0.822            | **0.731**          | 82%           | not published    |
 | Gemini 4 Carbon | 0.846            | 0.483              | 83%           | 30               |
 | Gemini 4 Neon   | **0.859**        | 0.554              | **84%**       | 41               |
 
-\* Partially trained with Harmonix: SCALE with other songs of the set, and `cnn` with all of it, but each song is evaluated with a network that wasn't trained with it. Gemini may also have seen the annotations, since they're public.
+\* Partially trained with Harmonix, with other songs of the set. For this comparison, `cnn` was trained without any song of Harmonix, unlike the version in MSAF. Gemini may have seen the annotations, since they're public.
 
 The results of SCALE are the ones of [its paper](https://arxiv.org/abs/2610.26253). The section names are the percentage of the time with the right one (e.g., verse or chorus), which `cnn` doesn't predict. The seconds include everything from the audio file: `cnn` runs on a laptop (Apple M3 Max), and Gemini on Google's servers. See the [details](https://msaf.readthedocs.io/en/latest/benchmark.html#benchmark-comparison).
 

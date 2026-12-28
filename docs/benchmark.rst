@@ -260,7 +260,7 @@ They're evaluated on the 200 songs of the `Harmonix set <https://github.com/urin
 =============== ===== ===== ============= ================
 System          F@3   F@0.5 Section names Seconds per song
 =============== ===== ===== ============= ================
-cnn             0.745 0.557 no            8
+cnn             0.727 0.496 no            8
 SCALE           0.822 0.731 82%           not published
 Gemini 4 Carbon 0.846 0.483 83%           30
 Gemini 4 Neon   0.859 0.554 84%           41
@@ -271,11 +271,12 @@ The algorithms in MSAF find which sections are similar, but not their names.
 
 Some details to take into account:
 
-- SCALE was partially trained with Harmonix: with 512 of its other songs, and 200 more to choose the best version. ``cnn`` was trained with all the set, but each song is evaluated with the network that wasn't trained with it. The annotations are public, so Gemini may have seen them.
+- SCALE was partially trained with Harmonix: with 512 of its other songs, and 200 more to choose the best version. The annotations are public, so Gemini may have seen them.
+- ``cnn`` is a network trained for this comparison without any song of Harmonix, nor the copies of them that we found in the other datasets: only with 1394 songs of BeatlesTUT, Isophonics, and SALAMI. The five networks in MSAF were also trained with Harmonix. Evaluating each song with the one that wasn't trained with it, but was with other songs of the set, as in the tables above, F@3 is 0.745 and F@0.5 is 0.557.
 - The results of SCALE are the ones of its paper, which uses the same metrics (``HitRate_3F`` and ``HitRate_0.5F``). We didn't run it.
-- The results of ``cnn`` and Gemini are on 199 of the 200 songs: the other one is also in SPAM, so it was left out of the training and the evaluation of ``cnn`` with Harmonix.
+- The results of ``cnn`` and Gemini are on 199 of the 200 songs: the other one is also in SPAM, so it was left out of the evaluation.
 - With 95% confidence, the F-measures of ``cnn`` and Gemini have a margin of about ±0.015 at 3 seconds, and ±0.02 to ±0.03 at 0.5 seconds.
-- The seconds are the mean time per song, from the audio file to the boundaries. The ones of ``cnn`` are on an Apple M3 Max, one song at a time, with the features and the five networks, measured on 15 songs of Harmonix. The ones of Gemini are the wait for each answer, with 24 songs at a time, on the whole set, in December 2026. Half of the answers of Carbon took about 10 seconds or less.
+- The seconds are the mean time per song, from the audio file to the boundaries. The ones of ``cnn`` are on an Apple M3 Max, one song at a time, with the features and the five networks of MSAF, measured on 15 songs of Harmonix. The ones of Gemini are the wait for each answer, with 24 songs at a time, on the whole set, in December 2026. Half of the answers of Carbon took about 10 seconds or less.
 - Gemini ran once, with a medium level of reasoning, on mono MP3 files of 64 kbps. This was the prompt:
 
 .. code-block:: text
