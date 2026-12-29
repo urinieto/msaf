@@ -108,7 +108,17 @@ async function start() {
     option.textContent = "Bar (needs msaf[downbeats])";
   }
   listSongs();
-  if (info.songs.length) openSong(0);
+  // A public page starts by asking for a song, and only suggests its examples
+  if (info.limits) listExamples(); else if (info.songs.length) openSong(0);
+}
+
+function listExamples() {
+  $("examples").append(...info.songs.map((name, id) => {
+    const button = element("button", { textContent: name });
+    button.onclick = () => openSong(id);
+    return button;
+  }));
+  $("examples").hidden = !info.songs.length;
 }
 
 /* What the visitors of a public server need to know */
@@ -123,7 +133,9 @@ function showNotice({ megabytes, minutes }, about) {
 }
 
 function listSongs() {
-  fillSelect($("song"), info.songs.map((name, i) => [i, name]), songId);
+  const songs = info.songs.map((name, i) => [i, name]);
+  if (songId < 0) songs.unshift([-1, "Choose an example…"]);
+  fillSelect($("song"), songs, songId);
   $("song-label").hidden = !info.songs.length;
 }
 
@@ -156,7 +168,7 @@ async function openSong(id) {
   song = null;
   lanes = [];
   shown = null;
-  $("song").value = id;
+  listSongs();
   $("empty").hidden = true;
   $("work").hidden = false;
   pending = null;
@@ -168,6 +180,8 @@ async function openSong(id) {
   if (!analysis) return;
   song = { ...analysis, beats: [] };
   duration = analysis.duration;
+  $("audio-error").hidden = true;
+  retried = false;
   audio.src = uploads.get(id)?.url || `api/songs/${id}/audio`;
   $("wave").setAttribute("aria-valuemax", Math.round(duration));
   $("similarity").querySelector("canvas").width = 0;
@@ -309,7 +323,7 @@ function drawLanes() {
       node.style.width = `max(1px, calc(${percent(Math.min(segment.end, duration) - segment.start)} - 2px))`;
       const text = [segment.label || "Section", `${formatTime(segment.start, 1)} – ${formatTime(segment.end, 1)}`];
       node.ariaLabel = text.join(", ");
-      node.onclick = () => { seek(segment.start); audio.play(); };
+      node.onclick = () => { seek(segment.start); play(); };
       node.onpointermove = (event) => showTooltip(event.clientX, event.clientY, ...text);
       node.onfocus = () => {
         const box = node.getBoundingClientRect();
@@ -404,6 +418,7 @@ function drawSimilarity() {
 }
 
 function drawGrid() {
+  $("clicks-title").textContent = shown ? ` of ${shown.title}` : "";
   $("shown").textContent = shown ? `The white lines are the boundaries of ${shown.title}.` : "";
   const visible = shown && song?.similarity;
   $("grid").replaceChildren(...(visible ? shown.segments.slice(1) : []).flatMap(({ start }) => {
@@ -444,37 +459,101 @@ function movePlayhead() {
   }
 }
 
-let clickContext = null, lastTime = 0;
-function playClick() {
+/* Clicks at the boundaries of the selected result. They're scheduled slightly
+   before, so that they don't depend on when the screen is drawn */
+const CLICKS_AHEAD = 0.15;
+let retried = false;  // Whether the audio was loaded again after an error
+let clickContext = null, clicks = [], clicksUntil = 0;
+
+/* Browsers only allow sounds after the user clicks or presses something */
+function allowClicks() {
+  if (!$("clicks").checked) return;
   clickContext ??= new AudioContext();
-  const now = clickContext.currentTime;
+  if (clickContext.state !== "running") clickContext.resume();
+}
+
+function playClick(delay) {
+  const start = clickContext.currentTime + Math.max(0, delay);
   const oscillator = clickContext.createOscillator(), gain = clickContext.createGain();
   oscillator.frequency.value = 1500;
-  gain.gain.setValueAtTime(0.5, now);
-  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+  gain.gain.setValueAtTime(0.5, start);
+  gain.gain.exponentialRampToValueAtTime(0.001, start + 0.08);
   oscillator.connect(gain).connect(clickContext.destination);
-  oscillator.start(now);
-  oscillator.stop(now + 0.09);
+  oscillator.start(start);
+  oscillator.stop(start + 0.09);
+  oscillator.onended = () => { clicks = clicks.filter((other) => other !== oscillator); };
+  clicks.push(oscillator);
+}
+
+function scheduleClicks(time) {
+  // Late frames don't skip any click, but the ones of long ago don't sound
+  const from = Math.max(clicksUntil, time - 0.5), until = time + CLICKS_AHEAD;
+  if (until <= from) return;
+  clicksUntil = until;
+  if (!$("clicks").checked || !shown || clickContext?.state !== "running") return;
+  for (const { start } of shown.segments.slice(1)) if (start >= from && start < until) playClick(start - time);
+}
+
+/* When it stops, or jumps somewhere else */
+function resetClicks() {
+  for (const click of clicks) click.stop();
+  clicks = [];
+  // Starting from a boundary also sounds, although the position is rounded
+  clicksUntil = audio.currentTime - 0.02;
 }
 
 function animate() {
-  const time = audio.currentTime;
-  if ($("clicks").checked && shown && time > lastTime && time - lastTime < 0.5
-      && shown.segments.slice(1).some(({ start }) => start > lastTime && start <= time)) playClick();
-  lastTime = time;
+  if (audio.paused) return;
+  if (!audio.seeking) scheduleClicks(audio.currentTime);
   movePlayhead();
-  if (!audio.paused) requestAnimationFrame(animate);
+  requestAnimationFrame(animate);
 }
 
-audio.onplay = () => { $("play").textContent = "Pause"; $("play").ariaLabel = "Pause"; lastTime = audio.currentTime; animate(); };
-audio.onpause = () => { $("play").textContent = "Play"; $("play").ariaLabel = "Play"; };
-audio.onseeked = () => { lastTime = audio.currentTime; movePlayhead(); };
-audio.onerror = () => {
+audio.onplay = () => { $("play").textContent = "Pause"; $("play").ariaLabel = "Pause"; resetClicks(); animate(); };
+audio.onpause = () => { $("play").textContent = "Play"; $("play").ariaLabel = "Play"; resetClicks(); movePlayhead(); };
+audio.onseeked = () => { resetClicks(); movePlayhead(); };
+/* Loads the song again, from the same moment */
+function reloadAudio(playing) {
+  const time = audio.currentTime;
+  audio.src = audio.src;
+  audio.currentTime = time;
+  if (playing) audio.play().catch(() => {});
+}
+
+function play() {
+  if (audio.error) {
+    retried = false;
+    reloadAudio(false);
+  }
+  audio.play().catch(() => {}); // See onerror
+}
+
+/* Why the song can't be read, if that's the problem */
+async function findAudioProblem() {
+  const upload = uploads.get(songId);
+  if (upload) {
+    return upload.blob.slice(0, 1).arrayBuffer().then(() => null, () => "The file was moved or changed. Add it again to listen to it.");
+  }
+  return request(audio.src, { headers: { Range: "bytes=0-0" } }).then(() => null, (error) => (error instanceof TypeError ? stopped() : error.message));
+}
+
+audio.onerror = async () => {
   if (!song) return;
-  $("error").textContent = "Your browser can't play this type of file, but MSAF can still analyze it.";
-  $("error").hidden = false;
+  const { src, error, paused } = audio;
+  const problem = await findAudioProblem();
+  if (audio.src !== src || audio.error !== error) return;
+  if (!problem && !retried) {
+    // Maybe the connection failed, and it's back
+    retried = true;
+    reloadAudio(!paused);
+    return;
+  }
+  const lost = error.code === MediaError.MEDIA_ERR_NETWORK;
+  $("audio-error").textContent = problem || (lost ? "The connection failed. Press Play to try again." : "Your browser can't play this type of file, but MSAF can still analyze it.");
+  $("audio-error").hidden = false;
 };
-const togglePlay = () => (audio.paused ? audio.play() : audio.pause());
+audio.oncanplay = () => { $("audio-error").hidden = true; };
+const togglePlay = () => (audio.paused || audio.error ? play() : audio.pause());
 $("play").onclick = togglePlay;
 
 /* ---------- Events ---------- */
@@ -485,7 +564,7 @@ const timeAt = (event, track, axis = "x") => {
   return Math.max(0, Math.min(1, position)) * duration;
 };
 $("wave").onclick = (event) => seek(timeAt(event, $("wave")));
-$("similarity").onclick = (event) => { seek(timeAt(event, $("similarity"))); audio.play(); };
+$("similarity").onclick = (event) => { seek(timeAt(event, $("similarity"))); play(); };
 $("wave").onpointermove = (event) => {
   const time = timeAt(event, $("wave"));
   $("cursor").hidden = false;
@@ -515,7 +594,9 @@ document.addEventListener("keydown", (event) => {
   else return;
   event.preventDefault();
 });
-$("add-label").onkeydown = (event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); $("add").click(); } };
+for (const type of ["click", "keydown"]) document.addEventListener(type, allowClicks, true);
+$("clicks").onchange = () => { allowClicks(); resetClicks(); };
+$("add-label").onkeydown = $("choose").onkeydown = (event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); $("add").click(); } };
 
 $("run").onsubmit = (event) => { event.preventDefault(); if (song) findSections(); };
 $("song").onchange = () => openSong(Number($("song").value));

@@ -52,12 +52,12 @@ class Visitor:
         print(f"{name}: {time.time() - start:.1f} s", flush=True)
         return content
 
-    def use_song(self, song):
+    def use_song(self, song, boundaries="cnn", labels="fmc2d", feature="structembs"):
         path = f"/api/songs/{song}"
         assert json.loads(self.ask("  Open", path + "/analysis"))["duration"] > 0
-        assert self.ask("  Similarity", path + "/similarity?feature=structembs")
+        assert self.ask("  Similarity", path + f"/similarity?feature={feature}")
         options = dict(
-            boundaries_id="cnn", labels_id="fmc2d", feature="structembs", barwise=None
+            boundaries_id=boundaries, labels_id=labels, feature=feature, barwise=None
         )
         result = self.ask("  Sections", path + "/segment", json.dumps(options).encode())
         assert len(json.loads(result)["segments"]) > 1
@@ -77,6 +77,7 @@ def main():
     for song, name in enumerate(info["songs"]):
         print(name)
         visitor.use_song(song)
+        visitor.use_song(song, "sf", "scluster", "mfcc")
     song = make_song(9.9 if "--long" in sys.argv else 3)
     added = visitor.ask("New song", "/api/songs", song, {"X-Name": "new.wav"})
     visitor.use_song(json.loads(added)["id"])

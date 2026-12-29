@@ -8,13 +8,11 @@ The songs that you add are sent to the server only to analyze them. Nobody else 
 
 ## Credits of the example songs
 
-They come from the [example songs of librosa](https://librosa.org/doc/latest/recordings.html), without any changes:
+* Shattered World, by Sargon, from the album *Mirage*. It's in the [Sargon dataset](https://github.com/urinieto/msaf-data), with its annotated sections, and it's used here with the permission of its copyright holder.
+* [Dance of the Sugar Plum Fairy](https://freemusicarchive.org/music/Kevin_MacLeod/Classical_Sampler/Dance_of_the_Sugar_Plum_Fairy), by P. I. Tchaikovsky, arranged by Kevin MacLeod ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). From the [example songs of librosa](https://librosa.org/doc/latest/recordings.html), without any changes.
+* [Vibe Ace](https://freemusicarchive.org/music/Kevin_MacLeod/Jazz_Sampler/Vibe_Ace), by Kevin MacLeod ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). Also from librosa, without any changes.
 
-* [Let's Go Fishin'](https://freemusicarchive.org/music/Karissa_Hobbs/Age_of_Flowers/09_Lets_Go_Fishin/), by Karissa Hobbs ([CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/))
-* [Dance of the Sugar Plum Fairy](https://freemusicarchive.org/music/Kevin_MacLeod/Classical_Sampler/Dance_of_the_Sugar_Plum_Fairy), by P. I. Tchaikovsky, arranged by Kevin MacLeod ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/))
-* [Vibe Ace](https://freemusicarchive.org/music/Kevin_MacLeod/Jazz_Sampler/Vibe_Ace), by Kevin MacLeod ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/))
-
-The first one can't be used commercially: replace it in `prepare.py` if you need to.
+All their results are computed when the container is built, with all the algorithms and features, so opening them doesn't use the processor of the server. To use other songs, change them in `prepare.py`.
 
 ## Hosting it
 

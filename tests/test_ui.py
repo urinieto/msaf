@@ -288,3 +288,60 @@ def test_command(monkeypatch, capsys):
 
 def test_wrong_barwise(client):
     assert client.segment(barwise="yes")[0] == 400
+
+
+def test_precompute(tmp_path, monkeypatch):
+    """Everything that was computed before is read, with the same results."""
+    options = [
+        ("foote", None, "pcp", None),
+        ("foote", "fmc2d", "pcp", False),
+        ("foote", "fmc2d", "mfcc", None),
+    ]
+    cache_dir = str(tmp_path / "cache")
+    live = Session([SONG]).songs[0]
+    song = Session([SONG], cache_dir).songs[0]
+    song.precompute(
+        cache_dir, boundaries=["foote"], labels=["fmc2d"], features=["pcp", "mfcc"]
+    )
+    monkeypatch.setattr("msaf.input_output.FileStruct.load_audio", None)
+    monkeypatch.setattr("msaf.run.run_algorithms", None)
+    monkeypatch.setattr("msaf.ui.session.Features", None)
+    session = Session([SONG], cache_dir)
+    saved = session.songs[0]
+    monkeypatch.setattr(session, "lock", None)  # It doesn't wait for its turn
+    with ui_server.Server(session) as server:
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        page = Client(server)
+        analysis = json.loads(page.get("/api/songs/0/analysis")[2])
+        beats = json.loads(page.get("/api/songs/0/beats")[2])
+        similarity = page.get("/api/songs/0/similarity?feature=mfcc")[2]
+        results = [
+            page.segment(boundaries_id=b, labels_id=l, feature=f, barwise=w)[1]
+            for b, l, f, w in options
+        ]
+        jams = page.get("/api/songs/0/jams/1")[2]
+        server.shutdown()
+    monkeypatch.undo()
+
+    assert analysis == live.analyze() and beats == live.get_beats()
+    assert similarity == live.compute_similarity("mfcc").tobytes()
+    assert results == [live.segment(*params) for params in options]
+    names = [x["data"] for x in json.loads(jams)["annotations"]]
+    assert names == [x["data"] for x in json.loads(live.export_jams(1))["annotations"]]
+    assert not saved.is_saved(
+        "segment", boundaries_id="sf", labels_id=None, feature="pcp", barwise=None
+    )
+
+
+def test_old_precomputed_songs(tmp_path, monkeypatch):
+    """What another version computed, or for another song, isn't used."""
+    cache_dir = str(tmp_path)
+    song = Session([SONG], cache_dir).songs[0]
+    options = dict(boundaries=["foote"], labels=["fmc2d"], features=["pcp"])
+    song.precompute(cache_dir, **options)
+    assert Session([SONG], cache_dir).songs[0].is_saved("beats")
+    monkeypatch.setattr("os.path.getsize", lambda path: 1)
+    assert not Session([SONG], cache_dir).songs[0].is_saved("beats")
+    monkeypatch.undo()
+    monkeypatch.setattr(msaf, "__version__", "another")
+    assert not Session([SONG], cache_dir).songs[0].is_saved("beats")

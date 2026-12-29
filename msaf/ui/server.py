@@ -9,6 +9,7 @@ import os
 import re
 import shutil
 import webbrowser
+from contextlib import nullcontext
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, quote, unquote, urlsplit
@@ -94,6 +95,10 @@ class Handler(BaseHTTPRequestHandler):
         """Context manager to compute something: only one at a time."""
         return self.session.lock
 
+    def _compute(self, song, action, **params):
+        """Same, unless it was computed before."""
+        return nullcontext() if song.is_saved(action, **params) else self._take_turn()
+
     def _get_info(self):
         return self.session.get_info()
 
@@ -157,13 +162,13 @@ class Handler(BaseHTTPRequestHandler):
             headers = [("Content-Disposition", f"attachment; filename*=UTF-8''{name}")]
             content = song.export_jams(int(match[3]))
             return self._send(content, "application/json", headers=headers)
-        with self._take_turn():
+        feature = parse_qs(url.query).get("feature", ["pcp"])[0]
+        with self._compute(song, action, feature=feature):
             if action == "analysis":
                 result = song.analyze()
             elif action == "beats":
                 result = song.get_beats()
             elif action == "similarity":
-                feature = parse_qs(url.query).get("feature", ["pcp"])[0]
                 self._check_option("features", feature)
                 matrix = song.compute_similarity(feature)
                 return self._send(matrix.tobytes(), "application/octet-stream")
@@ -211,7 +216,10 @@ class Handler(BaseHTTPRequestHandler):
         if labels is not None:
             self._check_option("labels", labels)
         self._check_option("features", feature)
-        with self._take_turn():
+        params = dict(
+            boundaries_id=boundaries, labels_id=labels, feature=feature, barwise=barwise
+        )
+        with self._compute(song, "segment", **params):
             result = song.segment(boundaries, labels, feature, barwise)
         self._send_json(result)
 
