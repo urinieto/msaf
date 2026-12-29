@@ -55,6 +55,13 @@ Structural Poly Annotations of Music, which contains 5 different structural anno
 Pre-computed features are also available.
 Read more about it `here <https://github.com/urinieto/msaf-data/tree/master/SPAM>`__.
 
+Harmonix Set
+------------
+
+912 pop songs with annotated sections, beats, and downbeats.
+It isn't in ``msaf-data``: the annotations are in `its own repository <https://github.com/urinieto/harmonixset>`_, in the JAMS format, among others.
+To use them with MSAF, copy the JAMS files to the ``references`` folder, and add your own copies of the songs, with the same names, to the ``audio`` one.
+
 Sargon Dataset
 --------------
 

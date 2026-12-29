@@ -3,7 +3,7 @@ import os
 
 import numpy as np
 import numpy.testing as npt
-from pytest import fixture, raises
+from pytest import fixture, mark, raises
 
 import msaf
 from msaf.base import FeatureTypes
@@ -100,6 +100,19 @@ def test_multibeat_features_and_times_match(long_file_struct):
 
     assert X.shape == (len(beats) - 1, 12 * feats.frames_per_beat)
     npt.assert_allclose(times, beats[:-1])
+
+
+@mark.parametrize("extra", [0, 1, 5])
+def test_beats_after_the_end(long_file_struct, extra):
+    """The annotated beats can be longer than the audio."""
+    pcp = PCP(long_file_struct, FeatureTypes.est_multibeat)
+    pcp.features
+    n_frames = len(pcp._framesync_features)
+    frames = np.array([n_frames - 40, n_frames - 20, n_frames, n_frames + extra])
+    frames = np.unique(frames)
+    feats, times = pcp._compute_multibeat_features(frames, frames / 10)
+    assert feats.shape == (2, pcp.frames_per_beat * pcp._framesync_features.shape[1])
+    npt.assert_allclose(times, frames[:2] / 10)
 
 
 def test_multibeat_features_are_cached(long_file_struct):

@@ -17,6 +17,8 @@ v1.0.0 (unreleased)
 * `cnmf` gives the same results with the same NumPy random seed, like the other algorithms (`msaf.process` sets it when processing a single file)
 * Fixed a crash when processing several tracks in parallel right after installing MSAF, if the features of the first one were already saved
 * Fixed the evaluation of the boundaries: the rounding errors of the JAMS files duplicated some of the annotated ones, so the hit rates of all the algorithms were slightly low (F-measure at 3 seconds: about 0.01 in BeatlesTUT, 0.005 or less in SPAM and SALAMI)
+* Fixed a crash with the features of tracks whose annotated beats are longer than the audio
+* The :doc:`benchmark` includes the Harmonix set
 * The collections can have FLAC files, which were ignored
 * Fixed a crash in the beat tracking of clips of about one second or less
 * `pcp` uses `librosa.cqt`, since `librosa.hybrid_cqt` will be removed in librosa 2.0. The features change slightly, but the scores of the algorithms don't change significantly

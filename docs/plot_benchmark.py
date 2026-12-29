@@ -14,7 +14,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 
 DOCS_DIR = Path(__file__).parent
-DATASETS = ["BeatlesTUT", "SPAM", "Isophonics", "SALAMI"]
+DATASETS = ["BeatlesTUT", "SPAM", "Isophonics", "SALAMI", "Harmonix"]
 COLORS = ["#257de0", "#f47230"]
 TEXT, MUTED, GRID = "#191919", "#666666", "#e4e4e4"
 
@@ -32,14 +32,14 @@ def plot(titles, metrics, xlim, out_file):
     """Plots two metrics of each algorithm: a panel for each dataset, and
     another one with the time."""
     first, second = (read_table(title) for title in titles)
-    algorithms = sorted(first, key=lambda a: np.mean(first[a][:4]))
+    algorithms = sorted(first, key=lambda a: np.mean(first[a][:-1]))
     y = np.arange(len(algorithms))
     fig, axes = plt.subplots(
         1,
-        5,
+        len(DATASETS) + 1,
         sharey=True,
-        figsize=(11, 1.35 + 0.33 * len(algorithms)),
-        gridspec_kw={"width_ratios": [1, 1, 1, 1, 0.62]},
+        figsize=(13, 1.35 + 0.33 * len(algorithms)),
+        gridspec_kw={"width_ratios": [1] * len(DATASETS) + [0.62]},
         layout="constrained",
     )
     for i, (ax, dataset) in enumerate(zip(axes, DATASETS)):
@@ -65,10 +65,10 @@ def plot(titles, metrics, xlim, out_file):
         ax.set(xlim=xlim, title=dataset)
         ax.xaxis.set_major_locator(plt.MultipleLocator(0.2))
         ax.grid(axis="x", color=GRID, lw=0.8)
-    seconds = [first[a][4] for a in algorithms]
-    axes[4].barh(y, seconds, height=0.5, color="#9c9c9c")
+    seconds = [first[a][-1] for a in algorithms]
+    axes[-1].barh(y, seconds, height=0.5, color="#9c9c9c")
     for row, x in enumerate(seconds):
-        axes[4].annotate(
+        axes[-1].annotate(
             f"{x:.2f}",
             (x, row),
             (4, 0),
@@ -77,7 +77,7 @@ def plot(titles, metrics, xlim, out_file):
             fontsize=8,
             color=TEXT,
         )
-    axes[4].set(title="Seconds per track", xlim=(0, max(seconds) * 1.35), xticks=[])
+    axes[-1].set(title="Seconds per track", xlim=(0, max(seconds) * 1.35), xticks=[])
     axes[0].set_yticks(y, algorithms, fontsize=10)
     for ax in axes:
         ax.set_axisbelow(True)
