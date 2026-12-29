@@ -26,6 +26,9 @@ Boundaries
 
 The F-measure of the hit rate of the boundaries, with a window of 3 seconds (``HitRate_3F``) and of 0.5 seconds (``HitRate_0.5F``), as described in :ref:`eval`.
 
+.. image:: images/benchmark_boundaries.png
+   :alt: Results of the boundary algorithms, which are also in the tables below
+
 F@3, and seconds per track:
 
 ========= ========== ===== ========== ====== =======
@@ -70,6 +73,9 @@ Labels
 
 The labels of the annotated boundaries (``boundaries_id="gt"``), so that they don't depend on the boundary algorithm.
 Sf is the F-measure of the normalized conditional entropy scores (``Sf``), and PWF the pairwise frame clustering F-measure (``PWF``).
+
+.. image:: images/benchmark_labels.png
+   :alt: Results of the label algorithms, which are also in the tables below
 
 Sf, and seconds per track:
 
@@ -239,6 +245,50 @@ siplca    0.726      0.673 0.730      0.671
 vmo       0.587      0.722 0.634      0.587
 ========= ========== ===== ========== ======
 
+.. _benchmark-comparison:
+
+Comparison with other systems
+-----------------------------
+
+How ``cnn``, the most accurate boundary algorithm in MSAF, compares with two other types of systems:
+
+- `SCALE <https://github.com/Multimodal-Music-Research-Lab/SCALE>`_ (`Li & Ju, 2026 <https://arxiv.org/abs/2610.26253>`_), which has the best published results that we know of on these songs. It's based on MuQ, a large network pretrained with music, and also uses the lyrics.
+- Gemini 4 (Carbon and Neon), general-purpose models that can listen to audio, without any training for this task.
+
+They're evaluated on the 200 songs of the `Harmonix set <https://github.com/urinieto/harmonixset>`_ that are in `SongFormBench <https://huggingface.co/datasets/ASLP-lab/SongFormBench>`_, with its corrected annotations:
+
+=============== ===== ===== ============= ================
+System          F@3   F@0.5 Section names Seconds per song
+=============== ===== ===== ============= ================
+cnn             0.727 0.496 no            8
+SCALE           0.822 0.731 82%           not published
+Gemini 4 Carbon 0.846 0.483 83%           30
+Gemini 4 Neon   0.859 0.554 84%           41
+=============== ===== ===== ============= ================
+
+The section names are the percentage of the time with the right one of seven: intro, verse (or pre-chorus), chorus, bridge, instrumental, outro, and silence.
+The algorithms in MSAF find which sections are similar, but not their names.
+
+Some details to take into account:
+
+- SCALE was partially trained with Harmonix: with 512 of its other songs, and 200 more to choose the best version. The annotations are public, so Gemini may have seen them.
+- ``cnn`` is a network trained for this comparison without any song of Harmonix, nor the copies of them that we found in the other datasets: only with 1394 songs of BeatlesTUT, Isophonics, and SALAMI. The five networks in MSAF were also trained with Harmonix. Evaluating each song with the one that wasn't trained with it, but was with other songs of the set, as in the tables above, F@3 is 0.745 and F@0.5 is 0.557.
+- The results of SCALE are the ones of its paper, which uses the same metrics (``HitRate_3F`` and ``HitRate_0.5F``). We didn't run it.
+- The results of ``cnn`` and Gemini are on 199 of the 200 songs: the other one is also in SPAM, so it was left out of the evaluation.
+- With 95% confidence, the F-measures of ``cnn`` and Gemini have a margin of about ±0.015 at 3 seconds, and ±0.02 to ±0.03 at 0.5 seconds.
+- The seconds are the mean time per song, from the audio file to the boundaries. The ones of ``cnn`` are on an Apple M3 Max, one song at a time, with the features and the five networks of MSAF, measured on 15 songs of Harmonix. The ones of Gemini are the wait for each answer, with 24 songs at a time, on the whole set, in December 2026. Half of the answers of Carbon took about 10 seconds or less.
+- Gemini ran once, with a medium level of reasoning, on mono MP3 files of 64 kbps. This was the prompt:
+
+.. code-block:: text
+
+    Listen to the whole song and find its structure: the sections that a musician would mark (e.g., verses and choruses), which usually last between 8 and 40 seconds and start on a downbeat.
+
+    Give the start time of every section, from the beginning to the end of the recording, as precisely as you can.
+
+    Labels: intro, verse, prechorus, chorus, postchorus, bridge, inst, solo, break, outro, silence. Use "inst" for instrumental sections, and "silence" for silence at the beginning or the end.
+
+    Answer only with JSON, without any other text: {"sections": [{"start": "M:SS.s", "label": "..."}, ...], "end": "M:SS.s"}
+
 Speed
 -----
 
@@ -267,7 +317,7 @@ Running ``foote`` and ``fmc2d`` on them adds less than half a second per track.
 Running the benchmark
 ---------------------
 
-The tables above were computed with `examples/benchmark.py <https://github.com/urinieto/msaf/blob/main/examples/benchmark.py>`_.
+The tables above were computed with `examples/benchmark.py <https://github.com/urinieto/msaf/blob/main/examples/benchmark.py>`_, and the figures with ``docs/plot_benchmark.py``.
 To compute them again, or on your own datasets::
 
     python examples/benchmark.py ~/datasets/BeatlesTUT ~/datasets/SPAM \
