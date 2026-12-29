@@ -62,9 +62,9 @@ The [tutorial](https://msaf.readthedocs.io/en/latest/tutorial.html) explains how
 
 ## Benchmark ##
 
-How well the algorithms find the boundaries of the segments, on four datasets:
+How well the algorithms find the boundaries of the segments, on five datasets:
 
-![Results of the boundary algorithms: cnn is the most accurate in the four datasets, followed by sf at 3 seconds in most of them, and by olda or cbm at 0.5 seconds](https://raw.githubusercontent.com/urinieto/msaf/main/docs/images/benchmark_boundaries.png)
+![Results of the boundary algorithms: cnn is the most accurate in the five datasets, followed by sf at 3 seconds in most of them, and by olda or cbm at 0.5 seconds](https://raw.githubusercontent.com/urinieto/msaf/main/docs/images/benchmark_boundaries.png)
 
 The [documentation](https://msaf.readthedocs.io/en/latest/benchmark.html) has the details, the results of the [labels](https://msaf.readthedocs.io/en/latest/benchmark.html#labels), and a [comparison with other systems](https://msaf.readthedocs.io/en/latest/benchmark.html#benchmark-comparison), like SCALE and Gemini.
 

@@ -454,6 +454,11 @@ class Features(metaclass=MetaFeatures):
             The start time of each row (i.e., all beats but the last one).
             `None` if `beat_frames` is `None`.
         """
+        if beat_frames is not None:
+            # The annotated beats can be longer than the audio
+            inside = np.asarray(beat_frames) <= len(self._framesync_features)
+            beat_frames = np.asarray(beat_frames)[inside]
+            beat_times = np.asarray(beat_times)[inside]
         multibeat_frames = self._compute_multibeat(beat_frames)
         if multibeat_frames is None:
             return None, None
