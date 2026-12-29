@@ -102,7 +102,9 @@ AddConfigVar(
     "dataset.references_dir", "Default references directory.", StrParam("references")
 )
 AddConfigVar(
-    "dataset.audio_exts", "Available audio files.", ListParam([".wav", ".mp3", ".aif"])
+    "dataset.audio_exts",
+    "Available audio files.",
+    ListParam([".wav", ".mp3", ".aif", ".flac"]),
 )
 AddConfigVar(
     "dataset.estimations_ext", "Extension for the estimation files.", StrParam(".jams")
