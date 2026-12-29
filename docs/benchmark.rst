@@ -22,6 +22,9 @@ SALAMI      1164   Functions of the first annotator
 Harmonix    912    Original annotations of the Harmonix set
 =========== ====== ===========================================
 
+The results on Harmonix are on the original recordings.
+With the audio `rebuilt from YouTube <https://github.com/urinieto/harmonixset#using-youtube-audio>`_, which anyone can obtain, they're nearly the same: none of the mean scores changes by more than 0.014.
+
 Boundaries
 ----------
 
