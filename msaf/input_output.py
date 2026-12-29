@@ -269,7 +269,7 @@ def read_references(audio_path, annotator_id=0):
     jam_path = os.path.join(
         ds_path,
         ds_config.references_dir,
-        os.path.basename(audio_path)[:-4] + ds_config.references_ext,
+        os.path.splitext(os.path.basename(audio_path))[0] + ds_config.references_ext,
     )
 
     jam = load_references(jam_path)

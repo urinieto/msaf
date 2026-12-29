@@ -30,10 +30,17 @@ gcloud projects add-iam-policy-binding MY_PROJECT --role roles/run.builder --con
 # Account without any permissions, to run the page
 gcloud iam service-accounts create msaf-page
 
-gcloud run deploy msaf --source demo --region us-central1 --allow-unauthenticated \
+# Place for the containers
+gcloud artifacts repositories create msaf --repository-format docker --location us-central1
+
+IMAGE=us-central1-docker.pkg.dev/MY_PROJECT/msaf/msaf
+gcloud builds submit demo --region us-central1 --tag $IMAGE --timeout 7200
+gcloud run deploy msaf --image $IMAGE --region us-central1 --allow-unauthenticated \
     --service-account msaf-page@MY_PROJECT.iam.gserviceaccount.com \
     --cpu 2 --memory 4Gi --max-instances 1 --timeout 600
 ```
+
+The build takes a while, since it computes all the results of the example songs. That's why it isn't done with `gcloud run deploy --source`, which stops after 30 minutes.
 
 It prints the address of the page. To check that it works:
 
@@ -41,7 +48,7 @@ It prints the address of the page. To check that it works:
 python demo/check.py https://THE_ADDRESS --long
 ```
 
-Run the last `gcloud` command again to update it. By default, it installs the code of the `main` branch: see `MSAF` in the `Dockerfile`.
+Run the last two `gcloud` commands again to update it. By default, it installs the code of the `main` branch: see `MSAF` in the `Dockerfile`.
 
 * **`--max-instances 1` is needed**: the songs of the visitors are in the memory of the server, so there can only be one. It also limits the cost.
 * **Cost**: with these options, the [free tier](https://cloud.google.com/run/pricing) of each month covers about 25 hours answering requests. Nothing is charged for it while nobody uses the page. The first visit after a while takes longer, since the server has to start.

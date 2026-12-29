@@ -146,6 +146,22 @@ def test_write_mirex():
     os.remove(out_file)
 
 
+def test_flac_dataset(tmp_path):
+    """The FLAC files of a collection are found, and so are their references."""
+    for folder in ["audio", "references"]:
+        (tmp_path / folder).mkdir()
+    audio_path = tmp_path / "audio" / "song.flac"
+    audio_path.touch()
+    shutil.copy(
+        os.path.join("fixtures", "01-Sargon-Mindless-refs.jams"),
+        tmp_path / "references" / "song.jams",
+    )
+    (file_struct,) = msaf.io.get_dataset_files(str(tmp_path))
+    assert file_struct.audio_file == str(audio_path)
+    times, labels = msaf.io.read_references(file_struct.audio_file)
+    assert len(times) == len(labels) + 1
+
+
 def test_align_times():
     times = np.array([0, 10, 20, 30])
     frames = np.array([0, 12, 19, 25, 31])

@@ -43,7 +43,9 @@ CACHE_DIR = os.path.abspath("features")
 
 
 def prepare(path, quick):
-    session = Session([path], CACHE_DIR)
+    # With all the options, it's much faster to keep the features in memory than to
+    # read them from the folder each time
+    session = Session([path], CACHE_DIR if quick else None)
     song = session.songs[0]
     options = {}
     if quick:
