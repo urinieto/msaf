@@ -75,7 +75,3 @@ You can follow a thorough example on this titanic [Jupyter Notebook](https://git
 ## Citing MSAF ##
 
 Nieto, O., Bello, J. P., Systematic Exploration Of Computational Music Structure Research. Proc. of the 17th International Society for Music Information Retrieval Conference (ISMIR). New York City, NY, USA, 2016 ([PDF](https://ccrma.stanford.edu/~urinieto/MARL/publications/ISMIR2016-NietoBello.pdf)).
-
-## Credits ##
-
-Created by [Oriol Nieto](https://urinieto.com).
