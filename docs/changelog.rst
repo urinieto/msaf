@@ -1,7 +1,7 @@
 Changes
 
-v1.0.0 (unreleased)
--------------------
+v1.0.0 (release candidate)
+--------------------------
 
 **Before upgrading:** the default boundary algorithm is now `cnn` instead of `sf`, and the default features are `structembs` instead of `pcp`, also in `msaf.eval.process`. To get the previous ones, use `msaf.process(..., boundaries_id="sf", feature="pcp")`, or set `default_bound_id = sf` and `default_feature = pcp` in the config. The new ones download their weights (about 30 MB) the first time.
 
